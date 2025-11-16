@@ -10,7 +10,8 @@ import TimelinePanel from '@/components/TimelinePanel'
 import AssetsPanel from '@/components/AssetsPanel'
 import EventsPanel from '@/components/EventsPanel'
 import LayersPanel from '@/components/LayersPanel'
-import type { Project, Slide, CanvasObject, EditorState, Asset, ToolType } from '@/lib/types'
+import ExportDialog from '@/components/ExportDialog'
+import type { Project, Slide, CanvasObject, EditorState, Asset, ToolType, ExportLanguage } from '@/lib/types'
 import { generateId, exportToJSON, generateInterfaceCode, generateBatchInstaller, generateRequirementsTxt, fileToDataUrl, applyAnimationToObject } from '@/lib/editor-utils'
 
 const DEMO_PROJECT: Project = {
@@ -77,6 +78,7 @@ function App() {
     isPlaying: false,
     currentTime: 0,
   })
+  const [showExportDialog, setShowExportDialog] = useState(false)
 
   const animationFrameRef = useRef<number | undefined>(undefined)
   const lastTimeRef = useRef<number>(0)
@@ -251,12 +253,43 @@ function App() {
   }
 
   const handleExport = () => {
-    const code = generateInterfaceCode(currentProject as unknown as Record<string, unknown>)
-    const blob = new Blob([code], { type: 'text/plain' })
+    setShowExportDialog(true)
+  }
+
+  const handleExportWithLanguage = (language: ExportLanguage) => {
+    const code = generateInterfaceCode(currentProject as unknown as Record<string, unknown>, language)
+    
+    let filename: string
+    let mimeType: string = 'text/plain'
+    
+    switch (language) {
+      case 'python':
+        filename = 'generated_interface.py'
+        break
+      case 'javascript':
+        filename = 'interface.html'
+        mimeType = 'text/html'
+        break
+      case 'typescript':
+        filename = 'interface.html'
+        mimeType = 'text/html'
+        break
+      case 'html':
+        filename = 'interface.html'
+        mimeType = 'text/html'
+        break
+      case 'react':
+        filename = 'GeneratedInterface.tsx'
+        break
+      default:
+        filename = 'interface.txt'
+    }
+    
+    const blob = new Blob([code], { type: mimeType })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'generated_interface.py'
+    a.download = filename
     a.click()
     URL.revokeObjectURL(url)
 
@@ -269,25 +302,27 @@ function App() {
     jsonLink.click()
     URL.revokeObjectURL(jsonUrl)
 
-    const batInstaller = generateBatchInstaller()
-    const batBlob = new Blob([batInstaller], { type: 'text/plain' })
-    const batUrl = URL.createObjectURL(batBlob)
-    const batLink = document.createElement('a')
-    batLink.href = batUrl
-    batLink.download = 'install_dependencies.bat'
-    batLink.click()
-    URL.revokeObjectURL(batUrl)
+    if (language === 'python') {
+      const batInstaller = generateBatchInstaller()
+      const batBlob = new Blob([batInstaller], { type: 'text/plain' })
+      const batUrl = URL.createObjectURL(batBlob)
+      const batLink = document.createElement('a')
+      batLink.href = batUrl
+      batLink.download = 'install_dependencies.bat'
+      batLink.click()
+      URL.revokeObjectURL(batUrl)
 
-    const requirements = generateRequirementsTxt()
-    const reqBlob = new Blob([requirements], { type: 'text/plain' })
-    const reqUrl = URL.createObjectURL(reqBlob)
-    const reqLink = document.createElement('a')
-    reqLink.href = reqUrl
-    reqLink.download = 'requirements.txt'
-    reqLink.click()
-    URL.revokeObjectURL(reqUrl)
+      const requirements = generateRequirementsTxt()
+      const reqBlob = new Blob([requirements], { type: 'text/plain' })
+      const reqUrl = URL.createObjectURL(reqBlob)
+      const reqLink = document.createElement('a')
+      reqLink.href = reqUrl
+      reqLink.download = 'requirements.txt'
+      reqLink.click()
+      URL.revokeObjectURL(reqUrl)
+    }
 
-    toast.success('Interface exported with installer files')
+    toast.success(`Interface exported as ${language.toUpperCase()}`)
   }
 
   const handleObjectEvent = (objectId: string, eventType: string) => {
@@ -424,6 +459,11 @@ function App() {
   return (
     <div className="h-screen flex flex-col bg-background">
       <Toaster position="top-right" />
+      <ExportDialog 
+        open={showExportDialog} 
+        onOpenChange={setShowExportDialog}
+        onExport={handleExportWithLanguage}
+      />
       <Toolbar
         tool={editorState.tool}
         isPreviewMode={editorState.isPreviewMode}

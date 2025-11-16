@@ -113,6 +113,8 @@ export interface Asset {
   dataUrl?: string
 }
 
+export type ExportLanguage = 'python' | 'javascript' | 'typescript' | 'html' | 'react'
+
 export interface Project {
   id: string
   name: string
