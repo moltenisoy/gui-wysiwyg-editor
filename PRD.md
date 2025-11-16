@@ -20,11 +20,18 @@ A web-based WYSIWYG interface editor that enables users to visually design inter
 - **Success criteria**: Objects render correctly, rulers display accurate pixel measurements at 10px intervals, coordinate display updates in real-time, handles respond to mouse, transformations apply smoothly
 
 ### Property Inspector
-- **Functionality**: Panel showing all properties of selected object (position, size, rotation, opacity, color, z-index)
-- **Purpose**: Precise control over object attributes beyond visual manipulation
+- **Functionality**: Panel showing all properties of selected object (position, size, rotation on all axes, opacity, color, z-index, shadows with blur/offset/color controls, font family/weight/size for text)
+- **Purpose**: Precise control over object attributes beyond visual manipulation, including advanced styling like drop shadows and 3D rotation
 - **Trigger**: User selects object on canvas
-- **Progression**: Click object → Inspector populates with properties → Edit values → Canvas updates immediately
-- **Success criteria**: All properties editable, changes sync bidirectionally with canvas
+- **Progression**: Click object → Inspector populates with properties → Edit values → Enable shadow toggle → Adjust shadow parameters → Rotate object on X/Y/Z axes → For text: change font, weight, color → Canvas updates immediately with all transformations and effects
+- **Success criteria**: All properties editable, changes sync bidirectionally with canvas, shadows render correctly with proper blur and offset, 3D rotations apply with CSS transforms, font controls work for text objects
+
+### Layer Management System
+- **Functionality**: Dedicated layers panel showing all objects in z-index order with visibility toggles, plus right-click context menu on each object for layer operations (bring to front, send to back, bring forward, send backward, duplicate, delete)
+- **Purpose**: Professional layer management like design tools (Figma, Photoshop) for organizing complex interfaces
+- **Trigger**: Objects appear in layers panel automatically; right-click any object for context menu
+- **Progression**: Add objects → They appear in layers list sorted by z-index → Click to select → Toggle visibility icon → Right-click object → Context menu appears → Choose layer action (bring forward, send to back, duplicate, etc.) → Object z-index updates → Layers reorder automatically
+- **Success criteria**: Layers panel shows real-time hierarchy, visibility toggle works, context menu appears on right-click with all options functional, layer operations update z-index correctly, duplicate creates exact copy with offset position
 
 ### Multi-Slide Management
 - **Functionality**: Create, duplicate, delete, and navigate between multiple slides/pages
@@ -48,11 +55,11 @@ A web-based WYSIWYG interface editor that enables users to visually design inter
 - **Success criteria**: All 13 event types work correctly (left/right/middle clicks + doubles + holds, hover enter/exit, wheel up/down), all 12 action types execute properly, parameters persist and apply, visual feedback shows trigger/action relationships clearly, intuitive UI with icons and categorization
 
 ### Asset Management
-- **Functionality**: Import and organize images and audio files for use in the project
-- **Purpose**: Add visual and audio content beyond basic shapes, enable sound effects and music in interactions
+- **Functionality**: Import and organize images (including animated GIFs with loop support) and audio files for use in the project
+- **Purpose**: Add visual and audio content beyond basic shapes, enable animated content and sound effects in interactions
 - **Trigger**: User clicks "Import Asset" button
-- **Progression**: Click import → Select image/audio file → Asset appears in library with appropriate icon → Drag image to canvas OR reference audio in event triggers → Asset used in project
-- **Success criteria**: Images and audio files load correctly, assets organized in panel with visual distinction, can reuse assets, audio plays when triggered by events
+- **Progression**: Click import → Select image/GIF/audio file → Asset appears in library with appropriate icon and "Animated GIF" badge if applicable → Drag image/GIF to canvas → GIF plays in loop automatically → OR reference audio in event triggers → Asset used in project
+- **Success criteria**: Images, animated GIFs, and audio files load correctly, GIFs animate with native loop behavior, assets organized in panel with visual distinction, can reuse assets, audio plays when triggered by events
 
 ### Preview Mode
 - **Functionality**: Toggle between edit and preview modes
@@ -62,11 +69,11 @@ A web-based WYSIWYG interface editor that enables users to visually design inter
 - **Success criteria**: Clean preview without edit artifacts, all interactions work, easy toggle back
 
 ### Project Save/Export
-- **Functionality**: Save project as JSON, export interface definition for integration
-- **Purpose**: Persist work and enable integration with other systems
+- **Functionality**: Save project as JSON, export complete Python/tkinter interface with proper structure, imports, event handlers, and automatic dependency installer (.bat file) plus requirements.txt
+- **Purpose**: Persist work and enable integration with other systems, generate production-ready Python code with one-click installer for dependencies
 - **Trigger**: User clicks Save or Export buttons
-- **Progression**: Click save → JSON generated → Download file → Later reload → Project restores exactly
-- **Success criteria**: Full fidelity round-trip, exported format is readable and documented
+- **Progression**: Click save → JSON generated → Download file → Later reload → Project restores exactly | Click export → Python file generated with full class structure, object creation, event bindings, and handler methods → Batch installer (.bat) file created that checks Python, upgrades pip, installs Pillow and tkinter → requirements.txt generated → All files download → User runs .bat to install dependencies → Runs generated Python file → Interface appears exactly as designed
+- **Success criteria**: Full fidelity round-trip for JSON, exported Python code has correct imports (tkinter, PIL, etc.), class structure with GeneratedInterface class, _create_objects() renders all shapes/text/images with correct properties, _bind_events() maps all event triggers, event handler methods execute actions, batch installer runs without errors and installs all required packages, generated interface matches editor preview
 
 ## Edge Case Handling
 - **Empty state** - Show helpful prompts when no objects exist, guide new users

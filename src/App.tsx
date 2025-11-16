@@ -9,8 +9,9 @@ import SlidesPanel from '@/components/SlidesPanel'
 import TimelinePanel from '@/components/TimelinePanel'
 import AssetsPanel from '@/components/AssetsPanel'
 import EventsPanel from '@/components/EventsPanel'
+import LayersPanel from '@/components/LayersPanel'
 import type { Project, Slide, CanvasObject, EditorState, Asset, ToolType } from '@/lib/types'
-import { generateId, exportToJSON, generateInterfaceCode, fileToDataUrl, applyAnimationToObject } from '@/lib/editor-utils'
+import { generateId, exportToJSON, generateInterfaceCode, generateBatchInstaller, generateRequirementsTxt, fileToDataUrl, applyAnimationToObject } from '@/lib/editor-utils'
 
 const DEMO_PROJECT: Project = {
   id: generateId(),
@@ -116,6 +117,42 @@ function App() {
     updateObject(objectId, { zIndex: newZIndex })
   }
 
+  const bringToFront = (objectId: string) => {
+    const maxZ = Math.max(...currentSlide.objects.map((o) => o.zIndex), 0)
+    updateObject(objectId, { zIndex: maxZ + 1 })
+  }
+
+  const sendToBack = (objectId: string) => {
+    updateObject(objectId, { zIndex: 0 })
+    currentSlide.objects.forEach((o) => {
+      if (o.id !== objectId && o.zIndex === 0) {
+        updateObject(o.id, { zIndex: o.zIndex + 1 })
+      }
+    })
+  }
+
+  const duplicateObject = (objectId: string) => {
+    const obj = currentSlide.objects.find((o) => o.id === objectId)
+    if (!obj) return
+
+    const newObj = {
+      ...obj,
+      id: generateId(),
+      x: obj.x + 20,
+      y: obj.y + 20,
+      zIndex: currentSlide.objects.length,
+    }
+    updateSlide({ objects: [...currentSlide.objects, newObj] })
+    setEditorState((s) => ({ ...s, selectedObjectId: newObj.id }))
+    toast.success('Object duplicated')
+  }
+
+  const toggleVisibility = (objectId: string) => {
+    const obj = currentSlide.objects.find((o) => o.id === objectId)
+    if (!obj) return
+    updateObject(objectId, { visible: !obj.visible })
+  }
+
   const addSlide = () => {
     const newSlide: Slide = {
       id: generateId(),
@@ -156,6 +193,8 @@ function App() {
     try {
       const dataUrl = await fileToDataUrl(file)
       const assetType = file.type.startsWith('audio/') ? 'audio' : 'image'
+      const isAnimatedGif = file.type === 'image/gif'
+      
       const newAsset: Asset = {
         id: generateId(),
         name: file.name,
@@ -170,13 +209,15 @@ function App() {
           assets: [...proj.assets, newAsset],
         }
       })
-      toast.success(`${assetType === 'audio' ? 'Audio' : 'Image'} asset imported`)
+      toast.success(`${assetType === 'audio' ? 'Audio' : isAnimatedGif ? 'Animated GIF' : 'Image'} asset imported`)
     } catch (error) {
       toast.error('Failed to import asset')
     }
   }
 
   const selectAsset = (asset: Asset) => {
+    const isAnimatedGif = asset.name.toLowerCase().endsWith('.gif')
+    
     const newObj: CanvasObject = {
       id: generateId(),
       type: 'image',
@@ -190,10 +231,11 @@ function App() {
       imageUrl: asset.dataUrl,
       visible: true,
       events: [],
+      isAnimatedGif,
     }
     updateSlide({ objects: [...currentSlide.objects, newObj] })
     setEditorState((s) => ({ ...s, selectedObjectId: newObj.id }))
-    toast.success('Image added to canvas')
+    toast.success(`${isAnimatedGif ? 'Animated GIF' : 'Image'} added to canvas`)
   }
 
   const handleSave = () => {
@@ -227,7 +269,25 @@ function App() {
     jsonLink.click()
     URL.revokeObjectURL(jsonUrl)
 
-    toast.success('Interface exported')
+    const batInstaller = generateBatchInstaller()
+    const batBlob = new Blob([batInstaller], { type: 'text/plain' })
+    const batUrl = URL.createObjectURL(batBlob)
+    const batLink = document.createElement('a')
+    batLink.href = batUrl
+    batLink.download = 'install_dependencies.bat'
+    batLink.click()
+    URL.revokeObjectURL(batUrl)
+
+    const requirements = generateRequirementsTxt()
+    const reqBlob = new Blob([requirements], { type: 'text/plain' })
+    const reqUrl = URL.createObjectURL(reqBlob)
+    const reqLink = document.createElement('a')
+    reqLink.href = reqUrl
+    reqLink.download = 'requirements.txt'
+    reqLink.click()
+    URL.revokeObjectURL(reqUrl)
+
+    toast.success('Interface exported with installer files')
   }
 
   const handleObjectEvent = (objectId: string, eventType: string) => {
@@ -417,6 +477,13 @@ function App() {
           onObjectsChange={(objects) => updateSlide({ objects })}
           onObjectSelect={(id) => setEditorState((s) => ({ ...s, selectedObjectId: id }))}
           onObjectEvent={handleObjectEvent}
+        />
+
+        <LayersPanel
+          objects={currentSlide.objects}
+          selectedObjectId={editorState.selectedObjectId}
+          onObjectSelect={(id) => setEditorState((s) => ({ ...s, selectedObjectId: id }))}
+          onToggleVisibility={toggleVisibility}
         />
 
         <div className="flex flex-col">

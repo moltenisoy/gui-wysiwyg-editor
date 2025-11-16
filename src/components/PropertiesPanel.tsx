@@ -3,6 +3,9 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { Separator } from '@/components/ui/separator'
+import { Switch } from '@/components/ui/switch'
+import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ArrowUp, ArrowDown, Trash } from '@phosphor-icons/react'
 import type { CanvasObject } from '@/lib/types'
 
@@ -31,7 +34,12 @@ export default function PropertiesPanel({
     <div className="w-80 border-l bg-card overflow-y-auto">
       <div className="p-4 space-y-4">
         <div>
-          <h3 className="text-sm font-semibold mb-2">Object Properties</h3>
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-sm font-semibold">Object Properties</h3>
+            {object.type === 'image' && object.isAnimatedGif && (
+              <Badge variant="secondary" className="text-[10px]">Animated GIF</Badge>
+            )}
+          </div>
           <div className="text-xs text-muted-foreground mb-3">ID: {object.id}</div>
         </div>
 
@@ -66,11 +74,25 @@ export default function PropertiesPanel({
 
         <div className="space-y-3">
           <PropertyField
-            label="Rotation"
+            label="Rotation (Z)"
             value={object.rotation}
             onChange={(rotation) => onUpdate({ rotation })}
             min={0}
             max={360}
+          />
+          <PropertyField
+            label="Rotation X (3D)"
+            value={object.rotationX || 0}
+            onChange={(rotationX) => onUpdate({ rotationX })}
+            min={-180}
+            max={180}
+          />
+          <PropertyField
+            label="Rotation Y (3D)"
+            value={object.rotationY || 0}
+            onChange={(rotationY) => onUpdate({ rotationY })}
+            min={-180}
+            max={180}
           />
 
           <div className="space-y-2">
@@ -100,6 +122,83 @@ export default function PropertiesPanel({
 
         <Separator />
 
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label className="text-xs font-medium">Shadow</Label>
+            <Switch
+              checked={object.shadow?.enabled || false}
+              onCheckedChange={(enabled) =>
+                onUpdate({
+                  shadow: {
+                    enabled,
+                    color: object.shadow?.color || '#000000',
+                    blur: object.shadow?.blur || 10,
+                    offsetX: object.shadow?.offsetX || 0,
+                    offsetY: object.shadow?.offsetY || 5,
+                  },
+                })
+              }
+            />
+          </div>
+          {object.shadow?.enabled && (
+            <>
+              <div className="space-y-2">
+                <Label className="text-xs font-medium">Shadow Color</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type="color"
+                    value={object.shadow.color}
+                    onChange={(e) =>
+                      onUpdate({
+                        shadow: { ...object.shadow!, color: e.target.value },
+                      })
+                    }
+                    className="w-12 h-8 p-1"
+                  />
+                  <Input
+                    value={object.shadow.color}
+                    onChange={(e) =>
+                      onUpdate({
+                        shadow: { ...object.shadow!, color: e.target.value },
+                      })
+                    }
+                    className="text-xs flex-1 font-mono"
+                  />
+                </div>
+              </div>
+              <PropertyField
+                label="Shadow Blur"
+                value={object.shadow.blur}
+                onChange={(blur) =>
+                  onUpdate({ shadow: { ...object.shadow!, blur } })
+                }
+                min={0}
+                max={50}
+              />
+              <PropertyField
+                label="Shadow Offset X"
+                value={object.shadow.offsetX}
+                onChange={(offsetX) =>
+                  onUpdate({ shadow: { ...object.shadow!, offsetX } })
+                }
+                min={-50}
+                max={50}
+              />
+              <PropertyField
+                label="Shadow Offset Y"
+                value={object.shadow.offsetY}
+                onChange={(offsetY) =>
+                  onUpdate({ shadow: { ...object.shadow!, offsetY } })
+                }
+                min={-50}
+                max={50}
+              />
+            </>
+          )}
+        </div>
+
+        <Separator />
+
         {object.type === 'text' && (
           <>
             <div className="space-y-3">
@@ -116,8 +215,68 @@ export default function PropertiesPanel({
                 value={object.fontSize || 16}
                 onChange={(fontSize) => onUpdate({ fontSize })}
                 min={8}
-                max={72}
+                max={144}
               />
+              <div className="space-y-2">
+                <Label className="text-xs font-medium">Font Family</Label>
+                <Select
+                  value={object.fontFamily || 'Inter'}
+                  onValueChange={(fontFamily) => onUpdate({ fontFamily })}
+                >
+                  <SelectTrigger className="text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Inter">Inter</SelectItem>
+                    <SelectItem value="Arial">Arial</SelectItem>
+                    <SelectItem value="Helvetica">Helvetica</SelectItem>
+                    <SelectItem value="Times New Roman">Times New Roman</SelectItem>
+                    <SelectItem value="Georgia">Georgia</SelectItem>
+                    <SelectItem value="Courier New">Courier New</SelectItem>
+                    <SelectItem value="Verdana">Verdana</SelectItem>
+                    <SelectItem value="Fira Code">Fira Code</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs font-medium">Font Weight</Label>
+                <Select
+                  value={object.fontWeight || 'normal'}
+                  onValueChange={(fontWeight) => onUpdate({ fontWeight })}
+                >
+                  <SelectTrigger className="text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="normal">Normal</SelectItem>
+                    <SelectItem value="bold">Bold</SelectItem>
+                    <SelectItem value="lighter">Light</SelectItem>
+                    <SelectItem value="100">100 - Thin</SelectItem>
+                    <SelectItem value="300">300 - Light</SelectItem>
+                    <SelectItem value="400">400 - Normal</SelectItem>
+                    <SelectItem value="500">500 - Medium</SelectItem>
+                    <SelectItem value="600">600 - Semi Bold</SelectItem>
+                    <SelectItem value="700">700 - Bold</SelectItem>
+                    <SelectItem value="900">900 - Black</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs font-medium">Text Color</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type="color"
+                    value={object.fill || '#000000'}
+                    onChange={(e) => onUpdate({ fill: e.target.value })}
+                    className="w-12 h-8 p-1"
+                  />
+                  <Input
+                    value={object.fill || '#000000'}
+                    onChange={(e) => onUpdate({ fill: e.target.value })}
+                    className="text-xs flex-1 font-mono"
+                  />
+                </div>
+              </div>
             </div>
             <Separator />
           </>

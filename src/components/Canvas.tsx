@@ -316,6 +316,10 @@ function CanvasObjectRenderer({
 }) {
   if (!object.visible) return null
 
+  const rotationX = object.rotationX || 0
+  const rotationY = object.rotationY || 0
+  const rotationZ = object.rotation || 0
+
   const style: React.CSSProperties = {
     position: 'absolute',
     left: object.x,
@@ -323,8 +327,13 @@ function CanvasObjectRenderer({
     width: object.width,
     height: object.height,
     opacity: object.opacity,
-    transform: `rotate(${object.rotation}deg)`,
+    transform: `rotateX(${rotationX}deg) rotateY(${rotationY}deg) rotateZ(${rotationZ}deg)`,
+    transformStyle: 'preserve-3d',
     zIndex: object.zIndex,
+  }
+
+  if (object.shadow?.enabled) {
+    style.filter = `drop-shadow(${object.shadow.offsetX}px ${object.shadow.offsetY}px ${object.shadow.blur}px ${object.shadow.color})`
   }
 
   if (object.type === 'rectangle') {
@@ -367,9 +376,11 @@ function CanvasObjectRenderer({
           color: object.fill || '#000',
           fontSize: object.fontSize,
           fontFamily: object.fontFamily,
+          fontWeight: object.fontWeight || 'normal',
           outline: isSelected ? '2px solid oklch(0.55 0.22 264)' : 'none',
           outlineOffset: '2px',
-          whiteSpace: 'nowrap',
+          whiteSpace: 'pre-wrap',
+          wordWrap: 'break-word',
         }}
       >
         {object.text}

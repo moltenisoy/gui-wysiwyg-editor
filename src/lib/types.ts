@@ -46,6 +46,9 @@ export interface CanvasObject {
   width: number
   height: number
   rotation: number
+  rotationX?: number
+  rotationY?: number
+  rotationZ?: number
   opacity: number
   zIndex: number
   fill?: string
@@ -54,10 +57,20 @@ export interface CanvasObject {
   text?: string
   fontSize?: number
   fontFamily?: string
+  fontWeight?: string
+  textAlign?: string
   imageUrl?: string
   path?: Point[]
   visible: boolean
   events: EventMapping[]
+  shadow?: {
+    enabled: boolean
+    color: string
+    blur: number
+    offsetX: number
+    offsetY: number
+  }
+  isAnimatedGif?: boolean
 }
 
 export interface EventMapping {
