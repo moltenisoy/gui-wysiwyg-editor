@@ -13,11 +13,11 @@ A web-based WYSIWYG interface editor that enables users to visually design inter
 ## Essential Features
 
 ### Visual Canvas Editor
-- **Functionality**: Drag-and-drop canvas for creating and manipulating UI elements (rectangles, circles, text, images, free-form paths)
-- **Purpose**: Primary workspace where users compose their interface visually
+- **Functionality**: Drag-and-drop canvas with measurement rulers on top and left edges, coordinate display, and tools for creating/manipulating UI elements (rectangles, circles, text, images, free-form paths)
+- **Purpose**: Primary workspace where users compose their interface visually with precision measurement tools
 - **Trigger**: User clicks tools in toolbar and draws/places objects on canvas
-- **Progression**: Select tool → Click/drag on canvas → Object appears → Select object → Drag handles to resize → Position with precision controls
-- **Success criteria**: Objects render correctly, handles respond to mouse, transformations apply smoothly
+- **Progression**: Select tool → Click/drag on canvas → Object appears → Rulers show exact measurements → Coordinate indicator updates → Select object → Drag handles to resize → Position with precision using ruler guides and coordinate feedback
+- **Success criteria**: Objects render correctly, rulers display accurate pixel measurements at 10px intervals, coordinate display updates in real-time, handles respond to mouse, transformations apply smoothly
 
 ### Property Inspector
 - **Functionality**: Panel showing all properties of selected object (position, size, rotation, opacity, color, z-index)
@@ -41,18 +41,18 @@ A web-based WYSIWYG interface editor that enables users to visually design inter
 - **Success criteria**: Animations play smoothly, multiple animations can run simultaneously, timeline scrubbing works
 
 ### Event/Trigger System
-- **Functionality**: Assign interactive behaviors to objects (click, double-click, hover, hold, scroll)
-- **Purpose**: Make prototypes interactive and testable
+- **Functionality**: Comprehensive interactive behavior assignment with full mouse button support (left/right/middle clicks, double-clicks, hold events), hover states, and mouse wheel interactions - mapped to rich actions like color changes, position transforms, sound playback, script execution, and navigation
+- **Purpose**: Create fully interactive prototypes with sophisticated event handling and visual feedback
 - **Trigger**: User opens events panel for selected object
-- **Progression**: Select object → Add event → Choose action (navigate slide, play animation, toggle visibility) → Test in preview mode
-- **Success criteria**: Events fire correctly in preview, multiple events per object, actions execute properly
+- **Progression**: Select object → Choose trigger event (e.g., right-click hold, wheel up, hover enter) → Select action type (e.g., change color, play sound, rotate) → Configure action parameters (color picker, position coords, audio file, script code) → Add trigger to object → Test in preview mode with full event detection
+- **Success criteria**: All 13 event types work correctly (left/right/middle clicks + doubles + holds, hover enter/exit, wheel up/down), all 12 action types execute properly, parameters persist and apply, visual feedback shows trigger/action relationships clearly, intuitive UI with icons and categorization
 
 ### Asset Management
-- **Functionality**: Import and organize images for use in the project
-- **Purpose**: Add visual content beyond basic shapes
+- **Functionality**: Import and organize images and audio files for use in the project
+- **Purpose**: Add visual and audio content beyond basic shapes, enable sound effects and music in interactions
 - **Trigger**: User clicks "Import Asset" button
-- **Progression**: Click import → Select image file → Asset appears in library → Drag to canvas → Image object created
-- **Success criteria**: Images load and display, assets organized in panel, can reuse assets
+- **Progression**: Click import → Select image/audio file → Asset appears in library with appropriate icon → Drag image to canvas OR reference audio in event triggers → Asset used in project
+- **Success criteria**: Images and audio files load correctly, assets organized in panel with visual distinction, can reuse assets, audio plays when triggered by events
 
 ### Preview Mode
 - **Functionality**: Toggle between edit and preview modes

@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState } from 'react'
 import type { CanvasObject, Point, ToolType } from '@/lib/types'
 import { isPointInObject, generateId, snapToGrid } from '@/lib/editor-utils'
+import Ruler from './Ruler'
 
 interface CanvasProps {
   objects: CanvasObject[]
@@ -32,6 +33,9 @@ export default function Canvas({
   const [isDrawing, setIsDrawing] = useState(false)
   const [drawingObject, setDrawingObject] = useState<CanvasObject | null>(null)
   const [drawingPath, setDrawingPath] = useState<Point[]>([])
+  const [hoverObjectId, setHoverObjectId] = useState<string | null>(null)
+  const holdTimerRef = useRef<number | null>(null)
+  const [mousePosition, setMousePosition] = useState<Point>({ x: 0, y: 0 })
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!canvasRef.current) return
@@ -40,22 +44,36 @@ export default function Canvas({
     const x = e.clientX - rect.left
     const y = e.clientY - rect.top
 
-    if (isPreviewMode) {
-      const clickedObj = [...objects]
-        .sort((a, b) => b.zIndex - a.zIndex)
-        .find((obj) => obj.visible && isPointInObject({ x, y }, obj))
+    const clickedObj = [...objects]
+      .sort((a, b) => b.zIndex - a.zIndex)
+      .find((obj) => obj.visible && isPointInObject({ x, y }, obj))
 
+    if (isPreviewMode) {
       if (clickedObj) {
-        onObjectEvent(clickedObj.id, 'left_click')
+        if (e.button === 0) {
+          onObjectEvent(clickedObj.id, 'left_click')
+          
+          holdTimerRef.current = window.setTimeout(() => {
+            onObjectEvent(clickedObj.id, 'left_hold')
+          }, 500)
+        } else if (e.button === 2) {
+          onObjectEvent(clickedObj.id, 'right_click')
+          
+          holdTimerRef.current = window.setTimeout(() => {
+            onObjectEvent(clickedObj.id, 'right_hold')
+          }, 500)
+        } else if (e.button === 1) {
+          onObjectEvent(clickedObj.id, 'middle_click')
+          
+          holdTimerRef.current = window.setTimeout(() => {
+            onObjectEvent(clickedObj.id, 'middle_hold')
+          }, 500)
+        }
       }
       return
     }
 
     if (tool === 'select') {
-      const clickedObj = [...objects]
-        .sort((a, b) => b.zIndex - a.zIndex)
-        .find((obj) => isPointInObject({ x, y }, obj))
-
       if (clickedObj) {
         onObjectSelect(clickedObj.id)
         setIsDragging(true)
@@ -97,6 +115,8 @@ export default function Canvas({
     const rect = canvasRef.current.getBoundingClientRect()
     const x = e.clientX - rect.left
     const y = e.clientY - rect.top
+    
+    setMousePosition({ x, y })
 
     if (isDragging && dragStart && dragObjectStart && selectedObjectId) {
       const dx = x - dragStart.x
@@ -125,18 +145,32 @@ export default function Canvas({
       setDrawingPath((prev) => [...prev, { x, y }])
     }
 
-    if (!isPreviewMode) {
-      const hoveredObj = [...objects]
-        .sort((a, b) => b.zIndex - a.zIndex)
-        .find((obj) => obj.visible && isPointInObject({ x, y }, obj))
+    const hoveredObj = [...objects]
+      .sort((a, b) => b.zIndex - a.zIndex)
+      .find((obj) => obj.visible && isPointInObject({ x, y }, obj))
 
-      if (hoveredObj && hoveredObj.id !== selectedObjectId) {
+    if (hoveredObj && hoveredObj.id !== hoverObjectId) {
+      if (hoverObjectId && hoverObjectId !== hoveredObj.id) {
+        onObjectEvent(hoverObjectId, 'hover_exit')
+      }
+      setHoverObjectId(hoveredObj.id)
+      if (isPreviewMode) {
         onObjectEvent(hoveredObj.id, 'hover_enter')
       }
+    } else if (!hoveredObj && hoverObjectId) {
+      if (isPreviewMode) {
+        onObjectEvent(hoverObjectId, 'hover_exit')
+      }
+      setHoverObjectId(null)
     }
   }
 
   const handleMouseUp = () => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current)
+      holdTimerRef.current = null
+    }
+
     if (isDragging) {
       setIsDragging(false)
       setDragStart(null)
@@ -173,6 +207,30 @@ export default function Canvas({
     }
   }
 
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault()
+  }
+
+  const handleWheel = (e: React.WheelEvent) => {
+    if (!canvasRef.current || !isPreviewMode) return
+
+    const rect = canvasRef.current.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+
+    const hoveredObj = [...objects]
+      .sort((a, b) => b.zIndex - a.zIndex)
+      .find((obj) => obj.visible && isPointInObject({ x, y }, obj))
+
+    if (hoveredObj) {
+      if (e.deltaY < 0) {
+        onObjectEvent(hoveredObj.id, 'mouse_wheel_up')
+      } else if (e.deltaY > 0) {
+        onObjectEvent(hoveredObj.id, 'mouse_wheel_down')
+      }
+    }
+  }
+
   const handleDoubleClick = (e: React.MouseEvent) => {
     if (!canvasRef.current || !isPreviewMode) return
 
@@ -185,42 +243,65 @@ export default function Canvas({
       .find((obj) => obj.visible && isPointInObject({ x, y }, obj))
 
     if (clickedObj) {
-      onObjectEvent(clickedObj.id, 'double_left_click')
+      if (e.button === 0) {
+        onObjectEvent(clickedObj.id, 'double_left_click')
+      } else if (e.button === 2) {
+        onObjectEvent(clickedObj.id, 'double_right_click')
+      } else if (e.button === 1) {
+        onObjectEvent(clickedObj.id, 'double_middle_click')
+      }
     }
   }
 
   return (
-    <div className="flex-1 bg-muted/30 flex items-center justify-center overflow-hidden">
-      <div
-        ref={canvasRef}
-        className="bg-white shadow-lg relative"
-        style={{ width, height, cursor: tool === 'pencil' ? 'crosshair' : 'default' }}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={handleMouseUp}
-        onDoubleClick={handleDoubleClick}
-      >
-        {objects.map((obj) => (
-          <CanvasObjectRenderer
-            key={obj.id}
-            object={obj}
-            isSelected={obj.id === selectedObjectId && !isPreviewMode}
-          />
-        ))}
-        {drawingObject && (
-          <CanvasObjectRenderer object={drawingObject} isSelected={false} />
-        )}
-        {isDrawing && tool === 'pencil' && drawingPath.length > 0 && (
-          <svg className="absolute top-0 left-0 w-full h-full pointer-events-none">
-            <polyline
-              points={drawingPath.map((p) => `${p.x},${p.y}`).join(' ')}
-              fill="none"
-              stroke="#1e40af"
-              strokeWidth="2"
-            />
-          </svg>
-        )}
+    <div className="flex-1 flex flex-col bg-muted/30 overflow-hidden">
+      <div className="flex h-full">
+        <div className="flex flex-col flex-1">
+          <Ruler orientation="horizontal" length={width} />
+          <div className="flex flex-1">
+            <Ruler orientation="vertical" length={height} />
+            <div className="flex-1 flex items-center justify-center overflow-auto p-4">
+              <div
+                ref={canvasRef}
+                className="bg-white shadow-lg relative"
+                style={{ width, height, cursor: tool === 'pencil' ? 'crosshair' : 'default' }}
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onMouseLeave={handleMouseUp}
+                onDoubleClick={handleDoubleClick}
+                onContextMenu={handleContextMenu}
+                onWheel={handleWheel}
+              >
+                {objects.map((obj) => (
+                  <CanvasObjectRenderer
+                    key={obj.id}
+                    object={obj}
+                    isSelected={obj.id === selectedObjectId && !isPreviewMode}
+                  />
+                ))}
+                {drawingObject && (
+                  <CanvasObjectRenderer object={drawingObject} isSelected={false} />
+                )}
+                {isDrawing && tool === 'pencil' && drawingPath.length > 0 && (
+                  <svg className="absolute top-0 left-0 w-full h-full pointer-events-none">
+                    <polyline
+                      points={drawingPath.map((p) => `${p.x},${p.y}`).join(' ')}
+                      fill="none"
+                      stroke="#1e40af"
+                      strokeWidth="2"
+                    />
+                  </svg>
+                )}
+                {!isPreviewMode && (
+                  <div className="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-2 py-1 rounded pointer-events-none font-mono">
+                    {Math.round(mousePosition.x)}, {Math.round(mousePosition.y)}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )

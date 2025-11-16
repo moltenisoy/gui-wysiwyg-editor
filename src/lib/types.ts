@@ -3,15 +3,30 @@ export type ObjectType = 'rectangle' | 'circle' | 'text' | 'image' | 'path'
 export type EventType = 
   | 'left_click' 
   | 'double_left_click' 
+  | 'left_hold'
   | 'right_click' 
+  | 'double_right_click'
+  | 'right_hold'
+  | 'middle_click'
+  | 'double_middle_click'
+  | 'middle_hold'
   | 'hover_enter' 
   | 'hover_exit'
-  | 'press_and_hold'
+  | 'mouse_wheel_up'
+  | 'mouse_wheel_down'
 
 export type ActionType = 
   | 'goto_slide' 
   | 'play_animation' 
   | 'toggle_visibility'
+  | 'change_color'
+  | 'play_sound'
+  | 'run_script'
+  | 'change_opacity'
+  | 'move_to_position'
+  | 'scale_object'
+  | 'rotate_object'
+  | 'show_message'
   | 'call_callback'
 
 export type EasingType = 'linear' | 'ease_in' | 'ease_out' | 'ease_in_out'
@@ -80,7 +95,7 @@ export interface Slide {
 export interface Asset {
   id: string
   name: string
-  type: 'image'
+  type: 'image' | 'audio'
   url: string
   dataUrl?: string
 }

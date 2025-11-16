@@ -155,10 +155,11 @@ function App() {
   const addAsset = async (file: File) => {
     try {
       const dataUrl = await fileToDataUrl(file)
+      const assetType = file.type.startsWith('audio/') ? 'audio' : 'image'
       const newAsset: Asset = {
         id: generateId(),
         name: file.name,
-        type: 'image',
+        type: assetType,
         url: file.name,
         dataUrl,
       }
@@ -169,7 +170,7 @@ function App() {
           assets: [...proj.assets, newAsset],
         }
       })
-      toast.success('Asset imported')
+      toast.success(`${assetType === 'audio' ? 'Audio' : 'Image'} asset imported`)
     } catch (error) {
       toast.error('Failed to import asset')
     }
@@ -239,6 +240,53 @@ function App() {
     switch (eventMapping.action) {
       case 'toggle_visibility':
         updateObject(objectId, { visible: !obj.visible })
+        break
+      case 'change_color':
+        if (eventMapping.params?.color) {
+          updateObject(objectId, { fill: eventMapping.params.color as string })
+        }
+        break
+      case 'change_opacity':
+        if (typeof eventMapping.params?.opacity === 'number') {
+          updateObject(objectId, { opacity: eventMapping.params.opacity })
+        }
+        break
+      case 'move_to_position':
+        if (typeof eventMapping.params?.x === 'number' && typeof eventMapping.params?.y === 'number') {
+          updateObject(objectId, { x: eventMapping.params.x, y: eventMapping.params.y })
+        }
+        break
+      case 'scale_object':
+        if (typeof eventMapping.params?.scale === 'number') {
+          updateObject(objectId, {
+            width: obj.width * eventMapping.params.scale,
+            height: obj.height * eventMapping.params.scale,
+          })
+        }
+        break
+      case 'rotate_object':
+        if (typeof eventMapping.params?.rotation === 'number') {
+          updateObject(objectId, { rotation: eventMapping.params.rotation })
+        }
+        break
+      case 'show_message':
+        if (eventMapping.params?.message) {
+          toast.info(eventMapping.params.message as string)
+        }
+        break
+      case 'play_sound':
+        if (eventMapping.params?.asset_id) {
+          const asset = currentProject.assets.find(a => a.id === eventMapping.params!.asset_id)
+          if (asset?.dataUrl) {
+            const audio = new Audio(asset.dataUrl)
+            audio.play().catch(() => toast.error('Failed to play sound'))
+          }
+        }
+        break
+      case 'run_script':
+        if (eventMapping.params?.script) {
+          toast.info(`Script: ${eventMapping.params.script}`)
+        }
         break
       case 'goto_slide':
         if (eventMapping.params?.slide_id) {
@@ -391,7 +439,7 @@ function App() {
             }}
           />
           {selectedObject && (
-            <div className="w-80 border-l border-t bg-card p-4 overflow-y-auto">
+            <div className="w-80 border-l border-t bg-card p-4 overflow-y-auto max-h-[50vh]">
               <EventsPanel
                 events={selectedObject.events}
                 onEventsChange={(events) => {
@@ -400,6 +448,7 @@ function App() {
                   }
                 }}
                 slides={currentProject.slides}
+                assets={currentProject.assets}
               />
             </div>
           )}
