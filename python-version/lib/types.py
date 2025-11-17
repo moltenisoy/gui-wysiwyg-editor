@@ -19,9 +19,12 @@ EventType = Literal[
 ]
 ActionType = Literal[
     'goto_slide', 'play_animation', 'toggle_visibility',
-    'change_color', 'play_sound', 'run_script',
+    'change_color', 'play_sound', 'run_script', 'execute_file',
     'change_opacity', 'move_to_position', 'scale_object',
-    'rotate_object', 'show_message', 'call_callback'
+    'rotate_object', 'show_message', 'call_callback',
+    'open_program', 'volume_up', 'volume_down',
+    'close_all_windows', 'minimize_all_windows',
+    'stop_audio', 'play_background_music', 'stop_background_music'
 ]
 EasingType = Literal['linear', 'ease_in', 'ease_out', 'ease_in_out']
 AnimatableProperty = Literal['x', 'y', 'width', 'height', 'rotation', 'opacity', 'scale']
@@ -119,10 +122,10 @@ class Slide:
 
 @dataclass
 class Asset:
-    """Represents a project asset (image or audio)"""
+    """Represents a project asset (image, audio, video, or gif)"""
     id: str
     name: str
-    type: Literal['image', 'audio']
+    type: Literal['image', 'audio', 'video', 'gif']
     url: str
     dataUrl: Optional[str] = None
 
@@ -137,6 +140,9 @@ class Project:
     currentSlideId: str
     canvasWidth: int = 800
     canvasHeight: int = 600
+    darkMode: bool = False
+    backgroundMusic: Optional[str] = None
+    backgroundMusicAssetId: Optional[str] = None
 
 
 @dataclass

@@ -179,6 +179,7 @@ def generate_requirements_txt() -> str:
 # Install with: pip install -r requirements.txt
 
 Pillow>=10.0.0
+pygame>=2.5.0
 """
 
 

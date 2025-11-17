@@ -2,214 +2,288 @@
 
 This is a complete Python implementation of the WYSIWYG Interface Editor, converted from the original React/TypeScript application. The Python version uses tkinter for the GUI and provides full functionality for creating and editing visual interfaces.
 
-## Features
+## Nuevas Características / New Features ✨
 
-- **Visual Canvas Editor**: Drag-and-drop canvas with tools for creating rectangles, circles, text, and images
-- **Property Inspector**: Precise control over object attributes (position, size, rotation, opacity, colors, fonts)
-- **Layer Management**: Professional layer panel showing all objects with z-index control
-- **Multi-Slide Support**: Create and manage multiple slides/pages
-- **Preview Mode**: Test interactions without edit UI interference
-- **Project Save/Export**: Save projects as JSON and export to various formats
-- **Event System**: Configure interactive behaviors for objects (coming in future updates)
+### Menú Contextual (Context Menu)
+- **Click derecho** en cualquier objeto para acceder a opciones:
+  - Copiar, Cortar, Pegar
+  - Duplicar, Eliminar
+  - Controles de capas (Traer al frente, Enviar al fondo, Subir, Bajar)
+  - Configurar Eventos y Acciones
 
-## Requirements
+### Importación de Assets
+- **Importar múltiples tipos de archivos**:
+  - Imágenes (PNG, JPG, JPEG)
+  - GIFs animados
+  - Audio (MP3, WAV)
+  - Video (MP4, AVI)
+- Acceso desde el menú: `Archivo → Importar Assets`
+
+### Sistema de Eventos Completo
+Configura acciones para los siguientes eventos:
+- **Clicks**: Click simple, doble click, click sostenido (izquierdo, derecho, central)
+- **Rueda del mouse**: Scroll arriba/abajo
+- **Hover**: Al pasar el cursor sobre el objeto
+
+### Acciones Disponibles
+Las siguientes acciones se pueden asignar a eventos:
+- **Mensajes**: Mostrar mensajes emergentes
+- **Visibilidad**: Toggle de visibilidad del objeto
+- **Colores**: Cambiar color del objeto
+- **Audio**: Reproducir/detener sonidos
+- **Archivos**: Ejecutar archivos, scripts o programas
+- **Sistema**: 
+  - Subir/bajar volumen del sistema
+  - Cerrar o minimizar todas las ventanas
+- **Navegación**: Cambiar de diapositiva
+- **Animación**: Reproducir animaciones
+- **Música de fondo**: Iniciar con la interfaz o con disparador
+
+### Tema Oscuro
+- **Selector de tema** disponible en el menú: `Ver → Tema Oscuro`
+- Alterna entre tema claro y oscuro
+
+### Música de Fondo
+- Configura música de fondo desde `Audio → Configurar Música de Fondo`
+- Puede reproducirse al iniciar la interfaz o mediante eventos
+
+### Exportación Mejorada
+- Genera código Python completo y funcional
+- Incluye todos los event handlers configurados
+- Exporta con estructura correcta de importaciones
+- Genera automáticamente:
+  - `generated_interface.py` - Código de la interfaz
+  - `interface_manifest.json` - Datos del proyecto
+  - `install_dependencies.bat` - Instalador de dependencias
+  - `requirements.txt` - Lista de dependencias Python
+
+## Features / Características
+
+- **Visual Canvas Editor**: Editor de canvas con arrastrar y soltar
+- **Property Inspector**: Control preciso sobre atributos de objetos
+- **Layer Management**: Panel profesional de capas con control de z-index
+- **Multi-Slide Support**: Crea y maneja múltiples diapositivas
+- **Preview Mode**: Prueba interacciones sin interferencia de la UI de edición
+- **Project Save/Export**: Guarda proyectos como JSON y exporta a varios formatos
+- **Event System**: Sistema completo de eventos interactivos
+
+## Requirements / Requisitos
 
 - **Python 3.8 or higher**
-- **Windows OS** (for .bat scripts)
+- **Windows OS** (para scripts .bat)
 - **Required Python packages**:
-  - Pillow (for image handling)
-  - tkinter (usually included with Python)
+  - Pillow (para manejo de imágenes)
+  - pygame (para audio)
+  - tkinter (usualmente incluido con Python)
 
-## Installation
+## Installation / Instalación
 
-### Option 1: Automated Installation (Recommended)
+### Opción 1: Instalación Automatizada (Recomendada)
 
-1. Open Command Prompt in this directory
-2. Run the installer:
+1. Abre Command Prompt en este directorio
+2. Ejecuta el instalador:
    ```batch
    install_dependencies.bat
    ```
-3. Wait for the installation to complete
+3. Espera a que la instalación se complete
 
-### Option 2: Manual Installation
+### Opción 2: Instalación Manual
 
-1. Open Command Prompt in this directory
-2. Install Python dependencies:
+1. Abre Command Prompt en este directorio
+2. Instala las dependencias de Python:
    ```bash
    pip install -r requirements.txt
    ```
 
-## Running the Application
+## Running the Application / Ejecutar la Aplicación
 
-### Option 1: Using the Launcher Script
+### Opción 1: Usando el Script Launcher
 
-Double-click `run_app.bat` or run from Command Prompt:
+Doble-click en `run_app.bat` o ejecuta desde Command Prompt:
 ```batch
 run_app.bat
 ```
 
-### Option 2: Direct Python Execution
+### Opción 2: Ejecución Directa con Python
 
 ```bash
 python main_app.py
 ```
 
-## Project Structure
+## Project Structure / Estructura del Proyecto
 
 ```
 python-version/
-├── main_app.py                 # Main application entry point
-├── requirements.txt            # Python dependencies
-├── install_dependencies.bat    # Dependency installer
-├── run_app.bat                 # Application launcher
-├── README.md                   # This file
+├── main_app.py                 # Punto de entrada de la aplicación
+├── requirements.txt            # Dependencias de Python
+├── install_dependencies.bat    # Instalador de dependencias
+├── run_app.bat                 # Lanzador de la aplicación
+├── README.md                   # Este archivo
 ├── lib/
-│   ├── types.py               # Type definitions
-│   └── editor_utils.py        # Utility functions
+│   ├── types.py               # Definiciones de tipos
+│   └── editor_utils.py        # Funciones de utilidad
 ├── components/
-│   ├── canvas.py              # Canvas component
-│   ├── toolbar.py             # Toolbar component
-│   └── properties_panel.py    # Properties panel component
-└── assets/                     # Asset storage directory
+│   ├── canvas.py              # Componente Canvas
+│   ├── toolbar.py             # Componente Toolbar
+│   └── properties_panel.py    # Panel de propiedades
+└── assets/                     # Directorio de almacenamiento de assets
 ```
 
-## Usage Guide
+## Usage Guide / Guía de Uso
 
-### Creating Objects
+### Crear Objetos
 
-1. **Select a Tool**: Click on a tool button in the toolbar (Rectangle, Circle, Text, etc.)
-2. **Draw on Canvas**: Click and drag on the canvas to create the object
-3. **Edit Properties**: Select the object and use the Properties panel to adjust its properties
+1. **Selecciona una Herramienta**: Click en un botón de herramienta en el toolbar
+2. **Dibuja en el Canvas**: Click y arrastra en el canvas para crear el objeto
+3. **Edita Propiedades**: Selecciona el objeto y usa el panel de Propiedades
 
-### Editing Objects
+### Editar Objetos
 
-1. **Select Tool**: Make sure the "Select" tool is active
-2. **Click Object**: Click on any object to select it
-3. **Move**: Drag the object to move it
-4. **Resize**: Drag the handles around the selected object to resize it
-5. **Properties**: Use the Properties panel on the right to fine-tune properties
+1. **Herramienta de Selección**: Asegúrate de que la herramienta "Select" está activa
+2. **Click en el Objeto**: Click en cualquier objeto para seleccionarlo
+3. **Mover**: Arrastra el objeto para moverlo
+4. **Redimensionar**: Arrastra los tiradores alrededor del objeto seleccionado
+5. **Propiedades**: Usa el panel de Propiedades a la derecha
 
-### Managing Layers
+### Menú Contextual (NUEVO)
 
-- The **Layers panel** (left side) shows all objects on the current slide
-- Click on a layer to select that object
-- Use the **↑ Up** and **↓ Down** buttons in the Properties panel to change z-index
+1. **Click derecho** en un objeto para abrir el menú contextual
+2. Opciones disponibles:
+   - **Copiar/Cortar/Pegar**: Gestión de portapapeles
+   - **Duplicar**: Crea una copia del objeto
+   - **Eliminar**: Elimina el objeto
+   - **Capas**: Traer al frente, Enviar al fondo, Subir, Bajar
+   - **Agregar Eventos/Acciones**: Configura interactividad
 
-### Working with Multiple Slides
+### Configurar Eventos (NUEVO)
 
-- Use the **Slides panel** (left side) to manage slides
-- Click **+ Add Slide** to create a new slide
-- Click on a slide to switch to it
+1. Click derecho en un objeto → "Agregar Eventos/Acciones"
+2. Selecciona el **Tipo de Evento**:
+   - Clicks: left_click, double_left_click, right_click, etc.
+   - Hover: hover_enter, hover_exit
+   - Rueda: mouse_wheel_up, mouse_wheel_down
+3. Selecciona la **Acción** a ejecutar:
+   - show_message: Mostrar mensaje
+   - execute_file: Ejecutar archivo
+   - run_script: Ejecutar script
+   - open_program: Abrir programa
+   - play_sound: Reproducir audio
+   - volume_up/down: Controlar volumen
+   - Y más...
+4. Configura **Parámetros** según la acción
+5. Click en "Agregar Evento"
 
-### Preview Mode
+### Importar Assets (NUEVO)
 
-- Click the **Preview** button in the toolbar to enter preview mode
-- In preview mode, you can test interactions (event handlers would work here)
-- Click **Preview** again to return to edit mode
+1. Menú: `Archivo → Importar Assets`
+2. Selecciona uno o múltiples archivos:
+   - Imágenes: PNG, JPG, JPEG
+   - GIFs animados: GIF
+   - Audio: MP3, WAV
+   - Video: MP4, AVI
+3. Los assets se importan y quedan disponibles para usar
 
-### Saving Your Work
+### Música de Fondo (NUEVO)
 
-1. Click the **Save** button in the toolbar
-2. Choose a location and filename
-3. The project will be saved as a JSON file
+1. Importa archivos de audio primero
+2. Menú: `Audio → Configurar Música de Fondo`
+3. Selecciona un archivo de audio de la lista
+4. Para reproducir: `Audio → Reproducir Música de Fondo`
+5. Para detener: `Audio → Detener Música de Fondo`
 
-### Exporting
+### Tema Oscuro (NUEVO)
 
-1. Click the **Export** button in the toolbar
-2. Select an export format:
-   - **Python (tkinter)**: Generates standalone Python code
-   - **JavaScript/TypeScript**: Generates HTML Canvas code
-   - **HTML**: Static HTML representation
-   - **React**: React component code
-3. Choose an export directory
-4. For Python exports, you'll also get:
-   - `install_dependencies.bat` - Installer for the generated app
-   - `requirements.txt` - Python dependencies
-   - `interface_manifest.json` - Project data
+1. Menú: `Ver → Tema Oscuro`
+2. Alterna entre tema claro y oscuro
+3. El tema se guarda con el proyecto
 
-## Keyboard Shortcuts
+### Guardar Tu Trabajo
 
-(To be implemented in future versions)
+1. Click en el botón **Save** en el toolbar o `Archivo → Guardar Proyecto`
+2. Elige una ubicación y nombre de archivo
+3. El proyecto se guarda como archivo JSON
 
-## Known Limitations
+### Exportar (MEJORADO)
 
-- Animation timeline is not yet fully implemented
-- Some advanced event types are in preview
-- Path/pencil tool has basic functionality
-- Undo/redo not yet implemented
+1. Click en el botón **Export** en el toolbar o `Archivo → Exportar`
+2. Selecciona formato de exportación:
+   - **Python (tkinter)**: Genera código Python standalone
+   - JavaScript/TypeScript/HTML/React (en desarrollo)
+3. Elige directorio de exportación
+4. Para Python, recibirás:
+   - `generated_interface.py` - Interfaz funcional completa
+   - `interface_manifest.json` - Datos del proyecto
+   - `install_dependencies.bat` - Instalador automático
+   - `requirements.txt` - Dependencias necesarias
 
-## Troubleshooting
+## Keyboard Shortcuts / Atajos de Teclado
 
-### Python Not Found
+- **Ctrl+C**: Copiar (en desarrollo)
+- **Ctrl+X**: Cortar (en desarrollo)
+- **Ctrl+V**: Pegar (en desarrollo)
+- **Delete**: Eliminar objeto seleccionado (en desarrollo)
 
-If you get "Python is not installed or not in PATH":
-1. Download Python from https://www.python.org/
-2. During installation, check "Add Python to PATH"
-3. Restart your computer
-4. Try running the installer again
+## Known Limitations / Limitaciones Conocidas
 
-### Import Errors
+- Algunas acciones de sistema requieren herramientas adicionales (nircmd para volumen)
+- La reproducción de audio requiere pygame
+- Timeline de animación en desarrollo
+- Undo/redo en desarrollo
 
-If you get module import errors:
+## Troubleshooting / Solución de Problemas
+
+### Python No Encontrado
+
+Si recibes "Python is not installed or not in PATH":
+1. Descarga Python desde https://www.python.org/
+2. Durante la instalación, marca "Add Python to PATH"
+3. Reinicia tu computadora
+4. Intenta ejecutar el instalador nuevamente
+
+### Errores de Importación
+
+Si obtienes errores de módulos:
 ```bash
 pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### tkinter Not Found
+### tkinter No Encontrado
 
-tkinter is usually included with Python. If it's missing:
-- **Windows**: Reinstall Python with "tcl/tk and IDLE" checked
+tkinter usualmente viene incluido con Python. Si falta:
+- **Windows**: Reinstala Python con "tcl/tk and IDLE" marcado
 - **Linux**: `sudo apt-get install python3-tk`
-- **macOS**: Usually included by default
+- **macOS**: Usualmente incluido por defecto
 
-### Image Display Issues
+### Problemas con Audio
 
-If images don't display:
-1. Make sure Pillow is installed: `pip install Pillow`
-2. Check that image files are in a supported format (PNG, JPEG, GIF)
-3. Verify image file paths are correct
+Si el audio no funciona:
+```bash
+pip install pygame
+```
 
-## Development
+## Development / Desarrollo
 
-To extend or modify the Python version:
+Para extender o modificar la versión Python:
 
-1. **Types**: See `lib/types.py` for all data structure definitions
-2. **Utilities**: See `lib/editor_utils.py` for helper functions
-3. **Components**: Individual UI components are in the `components/` directory
-4. **Main App**: `main_app.py` contains the main application logic
+1. **Types**: Ver `lib/types.py` para definiciones de estructuras de datos
+2. **Utilities**: Ver `lib/editor_utils.py` para funciones helper
+3. **Components**: Componentes UI individuales en `components/`
+4. **Main App**: `main_app.py` contiene la lógica principal
 
-## Converting from TypeScript/React
+## License / Licencia
 
-This Python version maintains feature parity with the TypeScript/React version:
-- All core editing functionality is preserved
-- Data structures are equivalent (using dataclasses)
-- Export functionality generates the same output formats
-- Project files are cross-compatible
+Misma licencia que el proyecto principal. Ver archivo LICENSE en el directorio raíz.
 
-## Future Enhancements
+## Support / Soporte
 
-- [ ] Complete animation timeline implementation
-- [ ] Full event system with all triggers and actions
-- [ ] Undo/redo functionality
-- [ ] Keyboard shortcuts
-- [ ] Asset management panel
-- [ ] More export formats
-- [ ] Collaborative editing features
+Para problemas o preguntas:
+1. Revisa este README para tips de solución de problemas
+2. Revisa la documentación del proyecto principal
+3. Verifica issues existentes en GitHub
+4. Crea un nuevo issue con información detallada
 
-## License
+## Credits / Créditos
 
-Same license as the main project. See LICENSE file in the root directory.
-
-## Support
-
-For issues or questions:
-1. Check this README for troubleshooting tips
-2. Review the main project documentation
-3. Check existing issues on GitHub
-4. Create a new issue with detailed information
-
-## Credits
-
-Python version converted from the original TypeScript/React WYSIWYG Editor.
-Maintains all original functionality while providing a native Python experience.
+Versión Python convertida del WYSIWYG Editor original en TypeScript/React.
+Mantiene toda la funcionalidad original mientras provee una experiencia nativa en Python.

@@ -61,6 +61,8 @@ class Canvas:
         self.canvas.bind('<Double-Button-1>', self._on_double_click)
         self.canvas.bind('<Enter>', self._on_mouse_enter)
         self.canvas.bind('<Leave>', self._on_mouse_leave)
+        self.canvas.bind('<Button-2>', self._on_middle_click)
+        self.canvas.bind('<MouseWheel>', self._on_mouse_wheel)
     
     def set_objects(self, objects: List[CanvasObject]):
         """Update the objects on the canvas"""
@@ -393,3 +395,20 @@ class Canvas:
         if self.is_preview_mode:
             # Could track hovered object and trigger hover_exit
             pass
+    
+    def _on_middle_click(self, event):
+        """Handle middle mouse button click"""
+        if self.is_preview_mode:
+            obj = self._get_object_at_point(event.x, event.y)
+            if obj and self.on_object_event:
+                self.on_object_event(obj.id, 'middle_click')
+    
+    def _on_mouse_wheel(self, event):
+        """Handle mouse wheel scroll"""
+        if self.is_preview_mode:
+            obj = self._get_object_at_point(event.x, event.y)
+            if obj and self.on_object_event:
+                if event.delta > 0:
+                    self.on_object_event(obj.id, 'mouse_wheel_up')
+                else:
+                    self.on_object_event(obj.id, 'mouse_wheel_down')

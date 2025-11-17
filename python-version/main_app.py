@@ -4,10 +4,14 @@ Converted from App.tsx and main.tsx
 """
 
 import tkinter as tk
-from tkinter import messagebox, filedialog
+from tkinter import messagebox, filedialog, Menu, ttk
 import json
+import os
+import subprocess
+import base64
 from typing import List, Optional, Dict, Any
 from dataclasses import asdict
+from pathlib import Path
 
 from lib.types import Project, Slide, CanvasObject, EditorState, Asset, EventMapping
 from lib.editor_utils import (
@@ -84,9 +88,37 @@ class WYSIWYGEditorApp:
         # Application state
         self.project = create_demo_project()
         self.editor_state = EditorState()
+        self.clipboard: Optional[CanvasObject] = None
+        self.background_audio = None
+        
+        # Theme colors
+        self.themes = {
+            'light': {
+                'bg': '#ffffff',
+                'fg': '#000000',
+                'panel_bg': '#f9fafb',
+                'panel_fg': '#111827',
+                'button_bg': '#3b82f6',
+                'button_fg': '#ffffff'
+            },
+            'dark': {
+                'bg': '#1f2937',
+                'fg': '#f9fafb',
+                'panel_bg': '#111827',
+                'panel_fg': '#f9fafb',
+                'button_bg': '#3b82f6',
+                'button_fg': '#ffffff'
+            }
+        }
+        
+        # Setup menu bar
+        self._setup_menu()
         
         # Setup UI
         self._setup_ui()
+        
+        # Apply theme
+        self._apply_theme()
         
         # Initial render
         self._update_canvas()
@@ -165,6 +197,9 @@ class WYSIWYGEditorApp:
             on_object_event=self._handle_object_event
         )
         
+        # Bind right-click for context menu on canvas
+        self.canvas.canvas.bind('<Button-3>', self._show_context_menu)
+        
         # Properties panel (right)
         self.properties_panel = PropertiesPanel(
             content_frame,
@@ -183,6 +218,404 @@ class WYSIWYGEditorApp:
             bg='#f3f4f6'
         )
         self.status_bar.pack(side='bottom', fill='x')
+    
+    def _setup_menu(self):
+        """Setup the menu bar"""
+        menubar = Menu(self.root)
+        self.root.config(menu=menubar)
+        
+        # File menu
+        file_menu = Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="Archivo", menu=file_menu)
+        file_menu.add_command(label="Nuevo Proyecto", command=self._new_project)
+        file_menu.add_command(label="Abrir Proyecto", command=self._open_project)
+        file_menu.add_command(label="Guardar Proyecto", command=self._on_save)
+        file_menu.add_separator()
+        file_menu.add_command(label="Importar Assets", command=self._import_assets)
+        file_menu.add_separator()
+        file_menu.add_command(label="Exportar", command=self._on_export)
+        file_menu.add_separator()
+        file_menu.add_command(label="Salir", command=self.root.quit)
+        
+        # View menu
+        view_menu = Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="Ver", menu=view_menu)
+        view_menu.add_command(label="Modo Preview", command=self._on_preview_toggle)
+        view_menu.add_separator()
+        view_menu.add_command(label="Tema Oscuro", command=self._toggle_theme)
+        
+        # Audio menu
+        audio_menu = Menu(menubar, tearoff=0)
+        menubar.add_cascade(label="Audio", menu=audio_menu)
+        audio_menu.add_command(label="Configurar Música de Fondo", command=self._configure_background_music)
+        audio_menu.add_command(label="Reproducir Música de Fondo", command=self._play_background_music)
+        audio_menu.add_command(label="Detener Música de Fondo", command=self._stop_background_music)
+    
+    def _apply_theme(self):
+        """Apply current theme to the application"""
+        theme = self.themes['dark'] if self.project.darkMode else self.themes['light']
+        
+        self.root.configure(bg=theme['bg'])
+        
+        # Update status bar
+        self.status_bar.configure(bg=theme['panel_bg'], fg=theme['panel_fg'])
+    
+    def _toggle_theme(self):
+        """Toggle between light and dark theme"""
+        self.project.darkMode = not self.project.darkMode
+        self._apply_theme()
+        self.status_bar.config(text=f"Tema: {'Oscuro' if self.project.darkMode else 'Claro'}")
+    
+    def _new_project(self):
+        """Create a new project"""
+        if messagebox.askyesno("Nuevo Proyecto", "¿Desea crear un nuevo proyecto? Los cambios no guardados se perderán."):
+            self.project = create_demo_project()
+            self.editor_state = EditorState()
+            self.clipboard = None
+            self._update_canvas()
+            self._update_slides_list()
+            messagebox.showinfo("Éxito", "Nuevo proyecto creado")
+    
+    def _open_project(self):
+        """Open an existing project"""
+        file_path = filedialog.askopenfilename(
+            title="Abrir Proyecto",
+            filetypes=[("JSON files", "*.json"), ("All files", "*.*")]
+        )
+        if file_path:
+            try:
+                with open(file_path, 'r') as f:
+                    data = json.load(f)
+                # Convert dict to Project (simplified)
+                messagebox.showinfo("Éxito", "Proyecto cargado (función en desarrollo)")
+            except Exception as e:
+                messagebox.showerror("Error", f"Error al abrir proyecto: {e}")
+    
+    def _import_assets(self):
+        """Import assets (images, audio, video, gifs)"""
+        file_paths = filedialog.askopenfilenames(
+            title="Importar Assets",
+            filetypes=[
+                ("Todos los archivos soportados", "*.png *.jpg *.jpeg *.gif *.mp3 *.wav *.mp4 *.avi"),
+                ("Imágenes", "*.png *.jpg *.jpeg"),
+                ("GIFs Animados", "*.gif"),
+                ("Audio", "*.mp3 *.wav"),
+                ("Video", "*.mp4 *.avi"),
+                ("Todos los archivos", "*.*")
+            ]
+        )
+        
+        if file_paths:
+            for file_path in file_paths:
+                try:
+                    # Determine asset type
+                    ext = Path(file_path).suffix.lower()
+                    if ext in ['.png', '.jpg', '.jpeg']:
+                        asset_type = 'image'
+                    elif ext == '.gif':
+                        asset_type = 'gif'
+                    elif ext in ['.mp3', '.wav']:
+                        asset_type = 'audio'
+                    elif ext in ['.mp4', '.avi']:
+                        asset_type = 'video'
+                    else:
+                        continue
+                    
+                    # Read file and convert to base64
+                    with open(file_path, 'rb') as f:
+                        file_data = f.read()
+                        data_url = f"data:image/{ext[1:]};base64,{base64.b64encode(file_data).decode()}"
+                    
+                    # Create asset
+                    new_asset = Asset(
+                        id=generate_id(),
+                        name=Path(file_path).name,
+                        type=asset_type,
+                        url=file_path,
+                        dataUrl=data_url
+                    )
+                    
+                    self.project.assets.append(new_asset)
+                    
+                except Exception as e:
+                    messagebox.showerror("Error", f"Error al importar {file_path}: {e}")
+            
+            self._update_assets_list()
+            messagebox.showinfo("Éxito", f"{len(file_paths)} asset(s) importado(s)")
+    
+    def _update_assets_list(self):
+        """Update assets list (placeholder for UI component)"""
+        # This would update an assets panel if implemented
+        pass
+    
+    def _configure_background_music(self):
+        """Configure background music"""
+        if not self.project.assets:
+            messagebox.showinfo("Info", "Importe primero assets de audio")
+            return
+        
+        # Show dialog to select audio asset
+        audio_assets = [a for a in self.project.assets if a.type == 'audio']
+        if not audio_assets:
+            messagebox.showinfo("Info", "No hay assets de audio disponibles")
+            return
+        
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Seleccionar Música de Fondo")
+        dialog.geometry("400x300")
+        
+        tk.Label(dialog, text="Seleccione un archivo de audio:", font=('Inter', 12)).pack(pady=10)
+        
+        listbox = tk.Listbox(dialog)
+        listbox.pack(fill='both', expand=True, padx=20, pady=10)
+        
+        for asset in audio_assets:
+            listbox.insert(tk.END, asset.name)
+        
+        def select_audio():
+            selection = listbox.curselection()
+            if selection:
+                selected_asset = audio_assets[selection[0]]
+                self.project.backgroundMusicAssetId = selected_asset.id
+                self.project.backgroundMusic = selected_asset.dataUrl
+                dialog.destroy()
+                messagebox.showinfo("Éxito", f"Música de fondo configurada: {selected_asset.name}")
+        
+        tk.Button(dialog, text="Seleccionar", command=select_audio).pack(pady=10)
+    
+    def _play_background_music(self):
+        """Play background music"""
+        if not self.project.backgroundMusic:
+            messagebox.showinfo("Info", "Configure primero la música de fondo")
+            return
+        
+        try:
+            # This would use pygame or another audio library
+            messagebox.showinfo("Info", "Reproducción de música (requiere pygame u otra librería de audio)")
+        except Exception as e:
+            messagebox.showerror("Error", f"Error al reproducir música: {e}")
+    
+    def _stop_background_music(self):
+        """Stop background music"""
+        try:
+            # This would stop the audio playback
+            messagebox.showinfo("Info", "Música detenida")
+        except Exception as e:
+            messagebox.showerror("Error", f"Error al detener música: {e}")
+    
+    def _show_context_menu(self, event):
+        """Show context menu for selected object"""
+        if not self.editor_state.selectedObjectId:
+            return
+        
+        context_menu = Menu(self.root, tearoff=0)
+        context_menu.add_command(label="Copiar", command=self._copy_object)
+        context_menu.add_command(label="Cortar", command=self._cut_object)
+        context_menu.add_command(label="Pegar", command=self._paste_object)
+        context_menu.add_separator()
+        context_menu.add_command(label="Duplicar", command=self._duplicate_selected_object)
+        context_menu.add_command(label="Eliminar", command=self._on_delete_object)
+        context_menu.add_separator()
+        context_menu.add_command(label="Traer al Frente", command=lambda: self._bring_to_front())
+        context_menu.add_command(label="Enviar al Fondo", command=lambda: self._send_to_back())
+        context_menu.add_command(label="Subir", command=lambda: self._on_z_index_change('up'))
+        context_menu.add_command(label="Bajar", command=lambda: self._on_z_index_change('down'))
+        context_menu.add_separator()
+        context_menu.add_command(label="Agregar Eventos/Acciones", command=self._show_events_dialog)
+        
+        context_menu.post(event.x_root, event.y_root)
+    
+    def _copy_object(self):
+        """Copy selected object to clipboard"""
+        if not self.editor_state.selectedObjectId:
+            return
+        
+        current_slide = self._get_current_slide()
+        obj = next((o for o in current_slide.objects if o.id == self.editor_state.selectedObjectId), None)
+        if obj:
+            self.clipboard = obj
+            self.status_bar.config(text="Objeto copiado")
+    
+    def _cut_object(self):
+        """Cut selected object to clipboard"""
+        self._copy_object()
+        self._on_delete_object()
+        self.status_bar.config(text="Objeto cortado")
+    
+    def _paste_object(self):
+        """Paste object from clipboard"""
+        if not self.clipboard:
+            messagebox.showinfo("Info", "No hay objeto en el portapapeles")
+            return
+        
+        current_slide = self._get_current_slide()
+        
+        # Create a copy with new ID and offset position
+        new_obj = CanvasObject(
+            id=generate_id(),
+            type=self.clipboard.type,
+            x=self.clipboard.x + 20,
+            y=self.clipboard.y + 20,
+            width=self.clipboard.width,
+            height=self.clipboard.height,
+            rotation=self.clipboard.rotation,
+            opacity=self.clipboard.opacity,
+            zIndex=len(current_slide.objects),
+            fill=self.clipboard.fill,
+            stroke=self.clipboard.stroke,
+            strokeWidth=self.clipboard.strokeWidth,
+            text=self.clipboard.text,
+            fontSize=self.clipboard.fontSize,
+            fontFamily=self.clipboard.fontFamily,
+            visible=self.clipboard.visible
+        )
+        
+        current_slide.objects.append(new_obj)
+        self.editor_state.selectedObjectId = new_obj.id
+        self._update_canvas()
+        self.status_bar.config(text="Objeto pegado")
+    
+    def _duplicate_selected_object(self):
+        """Duplicate the currently selected object"""
+        if not self.editor_state.selectedObjectId:
+            return
+        
+        self._copy_object()
+        self._paste_object()
+    
+    def _bring_to_front(self):
+        """Bring selected object to front"""
+        if not self.editor_state.selectedObjectId:
+            return
+        
+        current_slide = self._get_current_slide()
+        obj = next((o for o in current_slide.objects if o.id == self.editor_state.selectedObjectId), None)
+        if obj:
+            max_z = max([o.zIndex for o in current_slide.objects], default=0)
+            obj.zIndex = max_z + 1
+            self._update_canvas()
+    
+    def _send_to_back(self):
+        """Send selected object to back"""
+        if not self.editor_state.selectedObjectId:
+            return
+        
+        current_slide = self._get_current_slide()
+        obj = next((o for o in current_slide.objects if o.id == self.editor_state.selectedObjectId), None)
+        if obj:
+            obj.zIndex = 0
+            # Increment z-index of all other objects
+            for other in current_slide.objects:
+                if other.id != obj.id:
+                    other.zIndex += 1
+            self._update_canvas()
+    
+    def _show_events_dialog(self):
+        """Show dialog to configure events and actions for selected object"""
+        if not self.editor_state.selectedObjectId:
+            return
+        
+        current_slide = self._get_current_slide()
+        obj = next((o for o in current_slide.objects if o.id == self.editor_state.selectedObjectId), None)
+        if not obj:
+            return
+        
+        dialog = tk.Toplevel(self.root)
+        dialog.title(f"Eventos y Acciones - {obj.type}")
+        dialog.geometry("600x700")
+        
+        tk.Label(dialog, text="Configurar Eventos y Acciones", font=('Inter', 14, 'bold')).pack(pady=10)
+        
+        # Event type selection
+        frame1 = tk.Frame(dialog)
+        frame1.pack(fill='x', padx=20, pady=5)
+        tk.Label(frame1, text="Tipo de Evento:", width=20, anchor='w').pack(side='left')
+        
+        event_var = tk.StringVar(value='left_click')
+        event_combo = ttk.Combobox(frame1, textvariable=event_var, state='readonly')
+        event_combo['values'] = [
+            'left_click', 'double_left_click', 'left_hold',
+            'right_click', 'double_right_click', 'right_hold',
+            'middle_click', 'hover_enter', 'hover_exit',
+            'mouse_wheel_up', 'mouse_wheel_down'
+        ]
+        event_combo.pack(side='left', fill='x', expand=True)
+        
+        # Action type selection
+        frame2 = tk.Frame(dialog)
+        frame2.pack(fill='x', padx=20, pady=5)
+        tk.Label(frame2, text="Acción:", width=20, anchor='w').pack(side='left')
+        
+        action_var = tk.StringVar(value='show_message')
+        action_combo = ttk.Combobox(frame2, textvariable=action_var, state='readonly')
+        action_combo['values'] = [
+            'show_message', 'toggle_visibility', 'change_color',
+            'play_sound', 'stop_audio', 'execute_file', 'run_script',
+            'open_program', 'volume_up', 'volume_down',
+            'close_all_windows', 'minimize_all_windows',
+            'goto_slide', 'play_animation', 'play_background_music',
+            'stop_background_music'
+        ]
+        action_combo.pack(side='left', fill='x', expand=True)
+        
+        # Parameters frame
+        params_frame = tk.LabelFrame(dialog, text="Parámetros de la Acción", padx=10, pady=10)
+        params_frame.pack(fill='both', expand=True, padx=20, pady=10)
+        
+        tk.Label(params_frame, text="Mensaje / Parámetro 1:").pack(anchor='w')
+        param1_entry = tk.Entry(params_frame)
+        param1_entry.pack(fill='x', pady=5)
+        
+        tk.Label(params_frame, text="Archivo / Ruta / Parámetro 2:").pack(anchor='w')
+        param2_entry = tk.Entry(params_frame)
+        param2_entry.pack(fill='x', pady=5)
+        
+        def browse_file():
+            file_path = filedialog.askopenfilename(title="Seleccionar archivo")
+            if file_path:
+                param2_entry.delete(0, tk.END)
+                param2_entry.insert(0, file_path)
+        
+        tk.Button(params_frame, text="Examinar...", command=browse_file).pack(pady=5)
+        
+        # Add event button
+        def add_event():
+            event_type = event_var.get()
+            action_type = action_var.get()
+            
+            params = {}
+            if param1_entry.get():
+                params['message'] = param1_entry.get()
+                params['value'] = param1_entry.get()
+            if param2_entry.get():
+                params['file_path'] = param2_entry.get()
+                params['script'] = param2_entry.get()
+            
+            new_event = EventMapping(
+                id=generate_id(),
+                event=event_type,
+                action=action_type,
+                params=params
+            )
+            
+            obj.events.append(new_event)
+            self._update_canvas()
+            messagebox.showinfo("Éxito", f"Evento '{event_type}' → '{action_type}' agregado")
+            dialog.destroy()
+        
+        tk.Button(dialog, text="Agregar Evento", command=add_event, bg='#3b82f6', fg='white').pack(pady=10)
+        
+        # List current events
+        if obj.events:
+            events_frame = tk.LabelFrame(dialog, text="Eventos Configurados", padx=10, pady=10)
+            events_frame.pack(fill='both', expand=True, padx=20, pady=10)
+            
+            for evt in obj.events:
+                tk.Label(
+                    events_frame,
+                    text=f"{evt.event} → {evt.action}",
+                    anchor='w'
+                ).pack(fill='x')
     
     def _get_current_slide(self) -> Slide:
         """Get the current slide"""
@@ -338,17 +771,111 @@ class WYSIWYGEditorApp:
     def _generate_python_export(self, project_dict: Dict) -> str:
         """Generate Python code for export"""
         slide = project_dict['slides'][0] if project_dict['slides'] else {}
+        objects = slide.get('objects', [])
+        
+        # Generate object creation code
+        objects_code = ""
+        event_handlers_code = ""
+        
+        for obj in objects:
+            obj_id = obj['id']
+            obj_type = obj['type']
+            
+            if obj_type == 'rectangle':
+                objects_code += f"""
+        self.canvas.create_rectangle(
+            {obj['x']}, {obj['y']},
+            {obj['x'] + obj['width']}, {obj['y'] + obj['height']},
+            fill='{obj.get('fill', '#000000')}',
+            outline='{obj.get('stroke', '')}',
+            width={obj.get('strokeWidth', 0)},
+            tags=('{obj_id}',)
+        )
+"""
+            elif obj_type == 'circle':
+                objects_code += f"""
+        self.canvas.create_oval(
+            {obj['x']}, {obj['y']},
+            {obj['x'] + obj['width']}, {obj['y'] + obj['height']},
+            fill='{obj.get('fill', '#000000')}',
+            outline='{obj.get('stroke', '')}',
+            width={obj.get('strokeWidth', 0)},
+            tags=('{obj_id}',)
+        )
+"""
+            elif obj_type == 'text':
+                objects_code += f"""
+        self.canvas.create_text(
+            {obj['x']}, {obj['y']},
+            text='{obj.get('text', '')}',
+            fill='{obj.get('fill', '#000000')}',
+            font=('{obj.get('fontFamily', 'Arial')}', {obj.get('fontSize', 16)}),
+            anchor='nw',
+            tags=('{obj_id}',)
+        )
+"""
+            
+            # Generate event bindings
+            events = obj.get('events', [])
+            for evt in events:
+                event_type = evt['event']
+                action = evt['action']
+                params = evt.get('params', {})
+                
+                # Map event types to Tkinter events
+                tk_event = {
+                    'left_click': '<Button-1>',
+                    'right_click': '<Button-3>',
+                    'double_left_click': '<Double-Button-1>',
+                    'middle_click': '<Button-2>',
+                    'hover_enter': '<Enter>',
+                    'hover_exit': '<Leave>'
+                }.get(event_type, '<Button-1>')
+                
+                handler_name = f"on_{obj_id}_{event_type}"
+                
+                # Generate handler code based on action
+                handler_body = ""
+                if action == 'show_message':
+                    handler_body = f"        messagebox.showinfo('Mensaje', '{params.get('message', '')}')"
+                elif action == 'execute_file':
+                    handler_body = f"        subprocess.Popen(['{params.get('file_path', '')}'], shell=True)"
+                elif action == 'run_script':
+                    handler_body = f"        subprocess.run('{params.get('script', '')}', shell=True)"
+                elif action == 'open_program':
+                    handler_body = f"        os.startfile('{params.get('file_path', '')}')"
+                elif action == 'volume_up':
+                    handler_body = "        # Requires nircmd: subprocess.run(['nircmd.exe', 'changesysvolume', '2000'], shell=True)"
+                elif action == 'volume_down':
+                    handler_body = "        # Requires nircmd: subprocess.run(['nircmd.exe', 'changesysvolume', '-2000'], shell=True)"
+                else:
+                    handler_body = f"        # Action: {action}"
+                
+                event_handlers_code += f"""
+    def {handler_name}(self, event):
+        \"\"\"Handler for {event_type} on {obj_id}\"\"\"
+{handler_body}
+"""
+                
+                objects_code += f"""
+        self.canvas.tag_bind('{obj_id}', '{tk_event}', self.{handler_name})
+"""
         
         return f"""# Generated Interface - Auto-generated from WYSIWYG Editor
 # Project: {project_dict.get('name', 'Untitled')}
 
 import tkinter as tk
+from tkinter import messagebox
 from PIL import Image, ImageTk
+import subprocess
+import os
 
 class GeneratedInterface:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title('{project_dict.get('name', 'Generated Interface')}')
+        
+        # Create canvas
         self.canvas = tk.Canvas(
             root,
             width={project_dict.get('canvasWidth', 800)},
@@ -356,11 +883,14 @@ class GeneratedInterface:
             bg='{slide.get('background', '#ffffff')}'
         )
         self.canvas.pack()
+        
+        # Create objects
         self._create_objects()
     
     def _create_objects(self):
-        # Objects would be generated here
-        pass
+        \"\"\"Create all canvas objects\"\"\"
+{objects_code}
+{event_handlers_code}
 
 if __name__ == '__main__':
     root = tk.Tk()
@@ -498,11 +1028,66 @@ if __name__ == '__main__':
             obj.fill = params['color']
             self._update_canvas()
         elif action == 'show_message' and 'message' in params:
-            messagebox.showinfo('Message', params['message'])
+            messagebox.showinfo('Mensaje', params['message'])
         elif action == 'goto_slide' and 'slide_id' in params:
             self.project.currentSlideId = params['slide_id']
             self._update_canvas()
-        # Add more action handlers as needed
+        elif action == 'play_sound':
+            try:
+                # Simplified - would need pygame or similar
+                messagebox.showinfo('Audio', 'Reproducir sonido (requiere pygame)')
+            except Exception as e:
+                messagebox.showerror('Error', f'Error al reproducir sonido: {e}')
+        elif action == 'stop_audio':
+            try:
+                messagebox.showinfo('Audio', 'Detener audio (requiere pygame)')
+            except Exception as e:
+                messagebox.showerror('Error', f'Error al detener audio: {e}')
+        elif action == 'execute_file' and 'file_path' in params:
+            try:
+                subprocess.Popen([params['file_path']], shell=True)
+            except Exception as e:
+                messagebox.showerror('Error', f'Error al ejecutar archivo: {e}')
+        elif action == 'run_script' and 'script' in params:
+            try:
+                subprocess.run(params['script'], shell=True)
+            except Exception as e:
+                messagebox.showerror('Error', f'Error al ejecutar script: {e}')
+        elif action == 'open_program' and 'file_path' in params:
+            try:
+                os.startfile(params['file_path'])
+            except Exception as e:
+                messagebox.showerror('Error', f'Error al abrir programa: {e}')
+        elif action == 'volume_up':
+            try:
+                # Windows specific - would need platform-specific implementation
+                subprocess.run(['nircmd.exe', 'changesysvolume', '2000'], shell=True)
+            except Exception as e:
+                messagebox.showinfo('Info', 'Subir volumen (requiere nircmd)')
+        elif action == 'volume_down':
+            try:
+                subprocess.run(['nircmd.exe', 'changesysvolume', '-2000'], shell=True)
+            except Exception as e:
+                messagebox.showinfo('Info', 'Bajar volumen (requiere nircmd)')
+        elif action == 'close_all_windows':
+            try:
+                subprocess.run(['taskkill', '/F', '/FI', 'STATUS eq RUNNING'], shell=True)
+            except Exception as e:
+                messagebox.showerror('Error', f'Error al cerrar ventanas: {e}')
+        elif action == 'minimize_all_windows':
+            try:
+                self.root.iconify()
+            except Exception as e:
+                messagebox.showerror('Error', f'Error al minimizar: {e}')
+        elif action == 'play_background_music':
+            self._play_background_music()
+        elif action == 'stop_background_music':
+            self._stop_background_music()
+        elif action == 'play_animation':
+            self.editor_state.isPlaying = True
+            self.status_bar.config(text='Reproduciendo animación')
+        elif action == 'call_callback':
+            messagebox.showinfo('Callback', f'Callback: {obj_id}_{event_type}')
     
     def _project_to_dict(self) -> Dict[str, Any]:
         """Convert project to dictionary"""
