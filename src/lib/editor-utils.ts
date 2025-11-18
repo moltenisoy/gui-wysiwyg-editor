@@ -209,17 +209,15 @@ function generateCanvasObjects(slide: any, project: any): string {
   const lines: string[] = []
   
   sortedObjects.forEach((obj: any) => {
-    const objId = obj.id.replace(/[^a-zA-Z0-9_]/g, '_')
+    const objId = obj.id
     const opacity = obj.opacity || 1
     const visible = obj.visible !== false
     
     if (obj.type === 'rectangle') {
-      lines.push(`        # Rectangle: ${objId}`)
       lines.push(`        self.objects["${objId}"] = self.canvas.create_rectangle(`)
       lines.push(`            ${Math.round(obj.x)}, ${Math.round(obj.y)}, ${Math.round(obj.x + obj.width)}, ${Math.round(obj.y + obj.height)},`)
       lines.push(`            fill="${obj.fill || '#000000'}",`)
       lines.push(`            outline="${obj.stroke || ''}",`)
-      lines.push(`            width=${obj.strokeWidth || 0},`)
       lines.push(`            tags="${objId}",`)
       lines.push(`            state="${visible ? 'normal' : 'hidden'}"`)
       lines.push(`        )`)
@@ -233,7 +231,6 @@ function generateCanvasObjects(slide: any, project: any): string {
       lines.push(`            ${Math.round(cx - rx)}, ${Math.round(cy - ry)}, ${Math.round(cx + rx)}, ${Math.round(cy + ry)},`)
       lines.push(`            fill="${obj.fill || '#000000'}",`)
       lines.push(`            outline="${obj.stroke || ''}",`)
-      lines.push(`            width=${obj.strokeWidth || 0},`)
       lines.push(`            tags="${objId}",`)
       lines.push(`            state="${visible ? 'normal' : 'hidden'}"`)
       lines.push(`        )`)
@@ -282,7 +279,7 @@ function generateCanvasObjects(slide: any, project: any): string {
       lines.push(`        # Opacity: ${opacity} (Note: tkinter has limited opacity support)`)
     }
     
-    if (obj.rotation && obj.rotation !== 0) {
+    if (obj.rotation !== 0) {
       lines.push(`        # Rotation: ${obj.rotation}° (Note: Manual implementation needed for rotation)`)
     }
     
