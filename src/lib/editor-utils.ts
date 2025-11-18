@@ -132,34 +132,48 @@ function generatePythonCode(project: Record<string, unknown>): string {
   const proj = project as any
   const currentSlide = proj.slides?.find((s: any) => s.id === proj.currentSlideId) || proj.slides?.[0]
   
-  return `# Generated Interface - Auto-generated from Interface Studio
-# Project: ${proj.name || 'Untitled'}
-# Canvas Size: ${proj.canvasWidth}x${proj.canvasHeight}
+  return `# -*- coding: utf-8 -*-
+"""
+Generated Interface - Auto-generated from Interface Studio
+Project: ${proj.name || 'Untitled'}
+Canvas Size: ${proj.canvasWidth}x${proj.canvasHeight}
+
+This is a standalone Python application using tkinter.
+No external JavaScript or web dependencies required.
+"""
 
 import tkinter as tk
-from tkinter import ttk, font as tkFont
-from typing import Callable, Dict, Any, Optional
-from PIL import Image, ImageTk, ImageFilter
-import os
+from tkinter import messagebox
+from typing import Dict, Any
 import sys
+import os
+
+try:
+    from PIL import Image, ImageTk
+    PIL_AVAILABLE = True
+except ImportError:
+    PIL_AVAILABLE = False
+    print("Warning: PIL/Pillow not available. Image support disabled.")
+
 
 class GeneratedInterface:
     """Auto-generated interface class from Interface Studio"""
     
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.root.title('${proj.name || 'Generated Interface'}')
+        self.root.title("${(proj.name || 'Generated Interface').replace(/"/g, '\\"')}")
+        
         self.canvas = tk.Canvas(
             root, 
             width=${proj.canvasWidth}, 
             height=${proj.canvasHeight}, 
-            bg='${currentSlide?.background || '#ffffff'}',
+            bg="${currentSlide?.background || '#ffffff'}",
             highlightthickness=0
         )
-        self.canvas.pack(fill='both', expand=True)
+        self.canvas.pack(fill="both", expand=True)
+        
         self.objects: Dict[str, Any] = {}
-        self.images: Dict[str, ImageTk.PhotoImage] = {}
-        self.audio_playing: Dict[str, Any] = {}
+        self.images: Dict[str, Any] = {}
         
         self._create_objects()
         self._bind_events()
@@ -174,14 +188,15 @@ ${generateEventBindings(currentSlide)}
     
 ${generateEventHandlers(currentSlide, proj)}
 
-def create_interface(root: tk.Tk) -> GeneratedInterface:
-    """Factory function to create the interface"""
-    return GeneratedInterface(root)
-
-if __name__ == '__main__':
+def main():
+    """Main entry point for the application"""
     root = tk.Tk()
-    interface = create_interface(root)
+    app = GeneratedInterface(root)
     root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
 `
 }
 
@@ -195,18 +210,18 @@ function generateCanvasObjects(slide: any, project: any): string {
   
   sortedObjects.forEach((obj: any) => {
     const objId = obj.id.replace(/[^a-zA-Z0-9_]/g, '_')
+    const opacity = obj.opacity || 1
+    const visible = obj.visible !== false
     
     if (obj.type === 'rectangle') {
       lines.push(`        # Rectangle: ${objId}`)
-      lines.push(`        self.objects['${objId}'] = self.canvas.create_rectangle(`)
-      lines.push(`            ${obj.x}, ${obj.y}, ${obj.x + obj.width}, ${obj.y + obj.height},`)
-      lines.push(`            fill='${obj.fill || '#000000'}',`)
-      lines.push(`            outline='${obj.stroke || ''}',`)
+      lines.push(`        self.objects["${objId}"] = self.canvas.create_rectangle(`)
+      lines.push(`            ${Math.round(obj.x)}, ${Math.round(obj.y)}, ${Math.round(obj.x + obj.width)}, ${Math.round(obj.y + obj.height)},`)
+      lines.push(`            fill="${obj.fill || '#000000'}",`)
+      lines.push(`            outline="${obj.stroke || ''}",`)
       lines.push(`            width=${obj.strokeWidth || 0},`)
-      if (obj.shadow?.enabled) {
-        lines.push(`            # Shadow: offset(${obj.shadow.offsetX}, ${obj.shadow.offsetY}), blur=${obj.shadow.blur}, color=${obj.shadow.color}`)
-      }
-      lines.push(`            tags='${objId}'`)
+      lines.push(`            tags="${objId}",`)
+      lines.push(`            state="${visible ? 'normal' : 'hidden'}"`)
       lines.push(`        )`)
     } else if (obj.type === 'circle') {
       const cx = obj.x + obj.width / 2
@@ -214,43 +229,57 @@ function generateCanvasObjects(slide: any, project: any): string {
       const rx = obj.width / 2
       const ry = obj.height / 2
       lines.push(`        # Circle: ${objId}`)
-      lines.push(`        self.objects['${objId}'] = self.canvas.create_oval(`)
-      lines.push(`            ${cx - rx}, ${cy - ry}, ${cx + rx}, ${cy + ry},`)
-      lines.push(`            fill='${obj.fill || '#000000'}',`)
-      lines.push(`            outline='${obj.stroke || ''}',`)
+      lines.push(`        self.objects["${objId}"] = self.canvas.create_oval(`)
+      lines.push(`            ${Math.round(cx - rx)}, ${Math.round(cy - ry)}, ${Math.round(cx + rx)}, ${Math.round(cy + ry)},`)
+      lines.push(`            fill="${obj.fill || '#000000'}",`)
+      lines.push(`            outline="${obj.stroke || ''}",`)
       lines.push(`            width=${obj.strokeWidth || 0},`)
-      lines.push(`            tags='${objId}'`)
+      lines.push(`            tags="${objId}",`)
+      lines.push(`            state="${visible ? 'normal' : 'hidden'}"`)
       lines.push(`        )`)
     } else if (obj.type === 'text') {
+      const cleanText = (obj.text || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')
+      const fontFamily = (obj.fontFamily || 'Arial').replace(/'/g, '')
+      const fontSize = Math.round(obj.fontSize || 16)
+      const fontWeight = obj.fontWeight === 'bold' ? 'bold' : 'normal'
+      
       lines.push(`        # Text: ${objId}`)
-      lines.push(`        text_font = tkFont.Font(family='${obj.fontFamily || 'Inter'}', size=${obj.fontSize || 16}, weight='${obj.fontWeight || 'normal'}')`)
-      lines.push(`        self.objects['${objId}'] = self.canvas.create_text(`)
-      lines.push(`            ${obj.x}, ${obj.y},`)
-      lines.push(`            text="${(obj.text || '').replace(/"/g, '\\"')}",`)
-      lines.push(`            fill='${obj.fill || '#000000'}',`)
-      lines.push(`            font=text_font,`)
-      lines.push(`            anchor='nw',`)
-      lines.push(`            width=${obj.width},`)
-      if (obj.shadow?.enabled) {
-        lines.push(`            # Shadow: offset(${obj.shadow.offsetX}, ${obj.shadow.offsetY}), blur=${obj.shadow.blur}, color=${obj.shadow.color}`)
-      }
-      lines.push(`            tags='${objId}'`)
+      lines.push(`        self.objects["${objId}"] = self.canvas.create_text(`)
+      lines.push(`            ${Math.round(obj.x)}, ${Math.round(obj.y)},`)
+      lines.push(`            text="${cleanText}",`)
+      lines.push(`            fill="${obj.fill || '#000000'}",`)
+      lines.push(`            font=("${fontFamily}", ${fontSize}, "${fontWeight}"),`)
+      lines.push(`            anchor="nw",`)
+      lines.push(`            width=${Math.round(obj.width)},`)
+      lines.push(`            tags="${objId}",`)
+      lines.push(`            state="${visible ? 'normal' : 'hidden'}"`)
       lines.push(`        )`)
     } else if (obj.type === 'image') {
       lines.push(`        # Image: ${objId}${obj.isAnimatedGif ? ' (Animated GIF)' : ''}`)
-      lines.push(`        try:`)
-      lines.push(`            # Load image from assets - replace path as needed`)
-      lines.push(`            img = Image.open('assets/${objId}.${obj.isAnimatedGif ? 'gif' : 'png'}')`)
-      lines.push(`            img = img.resize((${obj.width}, ${obj.height}), Image.Resampling.LANCZOS)`)
-      lines.push(`            self.images['${objId}'] = ImageTk.PhotoImage(img)`)
-      lines.push(`            self.objects['${objId}'] = self.canvas.create_image(`)
-      lines.push(`                ${obj.x}, ${obj.y},`)
-      lines.push(`                image=self.images['${objId}'],`)
-      lines.push(`                anchor='nw',`)
-      lines.push(`                tags='${objId}'`)
-      lines.push(`            )`)
-      lines.push(`        except Exception as e:`)
-      lines.push(`            print(f"Error loading image ${objId}: {e}")`)
+      lines.push(`        if PIL_AVAILABLE:`)
+      lines.push(`            try:`)
+      lines.push(`                img_path = "assets/${objId}.${obj.isAnimatedGif ? 'gif' : 'png'}"`)
+      lines.push(`                if not os.path.exists(img_path):`)
+      lines.push(`                    img_path = "${objId}.${obj.isAnimatedGif ? 'gif' : 'png'}"`)
+      lines.push(`                `)
+      lines.push(`                img = Image.open(img_path)`)
+      lines.push(`                img = img.resize((${Math.round(obj.width)}, ${Math.round(obj.height)}), Image.Resampling.LANCZOS)`)
+      lines.push(`                self.images["${objId}"] = ImageTk.PhotoImage(img)`)
+      lines.push(`                self.objects["${objId}"] = self.canvas.create_image(`)
+      lines.push(`                    ${Math.round(obj.x)}, ${Math.round(obj.y)},`)
+      lines.push(`                    image=self.images["${objId}"],`)
+      lines.push(`                    anchor="nw",`)
+      lines.push(`                    tags="${objId}",`)
+      lines.push(`                    state="${visible ? 'normal' : 'hidden'}"`)
+      lines.push(`                )`)
+      lines.push(`            except Exception as e:`)
+      lines.push(`                print(f"Error loading image ${objId}: {e}")`)
+      lines.push(`        else:`)
+      lines.push(`            print("PIL not available - cannot load image: ${objId}")`)
+    }
+    
+    if (opacity < 1) {
+      lines.push(`        # Opacity: ${opacity} (Note: tkinter has limited opacity support)`)
     }
     
     if (obj.rotation && obj.rotation !== 0) {
@@ -267,6 +296,7 @@ function generateEventBindings(slide: any): string {
   if (!slide?.objects) return '        pass  # No events'
   
   const lines: string[] = []
+  let hasEvents = false
   
   slide.objects.forEach((obj: any) => {
     if (!obj.events || obj.events.length === 0) return
@@ -276,12 +306,14 @@ function generateEventBindings(slide: any): string {
     obj.events.forEach((evt: any) => {
       const tkEvent = mapEventToTkinter(evt.event)
       if (tkEvent) {
-        lines.push(`        self.canvas.tag_bind('${objId}', '${tkEvent}', lambda e, obj_id='${objId}', evt_type='${evt.event}': self._handle_${objId}_${evt.event.replace(/-/g, '_')}(e))`)
+        hasEvents = true
+        const eventHandlerName = `_handle_${objId}_${evt.event.replace(/-/g, '_')}`
+        lines.push(`        self.canvas.tag_bind("${objId}", "${tkEvent}", self.${eventHandlerName})`)
       }
     })
   })
   
-  return lines.length > 0 ? lines.join('\n') : '        pass  # No events'
+  return hasEvents ? lines.join('\n') : '        pass  # No events'
 }
 
 function mapEventToTkinter(eventType: string): string {
@@ -304,6 +336,7 @@ function generateEventHandlers(slide: any, project: any): string {
   if (!slide?.objects) return '    # No event handlers'
   
   const handlers: string[] = []
+  let hasHandlers = false
   
   slide.objects.forEach((obj: any) => {
     if (!obj.events || obj.events.length === 0) return
@@ -311,27 +344,44 @@ function generateEventHandlers(slide: any, project: any): string {
     const objId = obj.id.replace(/[^a-zA-Z0-9_]/g, '_')
     
     obj.events.forEach((evt: any) => {
+      hasHandlers = true
       const handlerName = `_handle_${objId}_${evt.event.replace(/-/g, '_')}`
-      handlers.push(`    def ${handlerName}(self, event):`)
+      handlers.push(`    def ${handlerName}(self, event=None):`)
       handlers.push(`        """Handler for ${obj.type} ${evt.event} event"""`)
       
       switch (evt.action) {
         case 'toggle_visibility':
-          handlers.push(`        current_state = self.canvas.itemcget(self.objects['${objId}'], 'state')`)
-          handlers.push(`        new_state = 'hidden' if current_state == 'normal' else 'normal'`)
-          handlers.push(`        self.canvas.itemconfig(self.objects['${objId}'], state=new_state)`)
+          handlers.push(`        if "${objId}" in self.objects:`)
+          handlers.push(`            current_state = self.canvas.itemcget(self.objects["${objId}"], "state")`)
+          handlers.push(`            new_state = "hidden" if current_state == "normal" else "normal"`)
+          handlers.push(`            self.canvas.itemconfig(self.objects["${objId}"], state=new_state)`)
           break
         case 'change_color':
           const color = evt.params?.color || '#ff0000'
-          handlers.push(`        self.canvas.itemconfig(self.objects['${objId}'], fill='${color}')`)
+          handlers.push(`        if "${objId}" in self.objects:`)
+          handlers.push(`            self.canvas.itemconfig(self.objects["${objId}"], fill="${color}")`)
+          break
+        case 'change_opacity':
+          handlers.push(`        # Opacity change (limited support in tkinter)`)
+          handlers.push(`        pass`)
+          break
+        case 'move_to_position':
+          if (typeof evt.params?.x === 'number' && typeof evt.params?.y === 'number') {
+            handlers.push(`        if "${objId}" in self.objects:`)
+            handlers.push(`            coords = self.canvas.coords(self.objects["${objId}"])`)
+            handlers.push(`            dx = ${evt.params.x} - coords[0]`)
+            handlers.push(`            dy = ${evt.params.y} - coords[1]`)
+            handlers.push(`            self.canvas.move(self.objects["${objId}"], dx, dy)`)
+          }
           break
         case 'show_message':
-          const message = evt.params?.message || 'Message'
-          handlers.push(`        print("${message}")`)
+          const message = (evt.params?.message || 'Message').replace(/"/g, '\\"')
+          handlers.push(`        messagebox.showinfo("Message", "${message}")`)
           break
         case 'goto_slide':
           handlers.push(`        # Navigate to slide: ${evt.params?.slide_id || 'unknown'}`)
-          handlers.push(`        pass  # Implement slide navigation`)
+          handlers.push(`        # Implement slide navigation logic`)
+          handlers.push(`        pass`)
           break
         case 'play_sound':
           handlers.push(`        # Play sound asset: ${evt.params?.asset_id || 'unknown'}`)
@@ -339,8 +389,9 @@ function generateEventHandlers(slide: any, project: any): string {
           handlers.push(`        pass`)
           break
         case 'run_script':
+          const script = evt.params?.script || 'pass'
           handlers.push(`        # Execute custom script`)
-          handlers.push(`        ${evt.params?.script || 'pass'}`)
+          handlers.push(`        ${script}`)
           break
         default:
           handlers.push(`        # Action: ${evt.action}`)
@@ -351,7 +402,7 @@ function generateEventHandlers(slide: any, project: any): string {
     })
   })
   
-  return handlers.length > 0 ? handlers.join('\n') : '    # No event handlers'
+  return hasHandlers ? handlers.join('\n') : '    # No event handlers'
 }
 
 function generateEventHandlerStubs(project: Record<string, unknown>): string {
@@ -360,46 +411,100 @@ function generateEventHandlerStubs(project: Record<string, unknown>): string {
 
 export function generateBatchInstaller(): string {
   return `@echo off
-REM Auto-generated installer for Interface Studio project
-REM This script installs all required Python dependencies
+REM ========================================
+REM Interface Studio - Python Dependency Installer
+REM Auto-generated installer script
+REM ========================================
 
+setlocal enabledelayedexpansion
+
+echo.
 echo ========================================
 echo Interface Studio - Dependency Installer
 echo ========================================
 echo.
+echo This script will install the required Python packages
+echo for your generated interface application.
+echo.
 
 REM Check if Python is installed
+echo [1/4] Checking Python installation...
 python --version >nul 2>&1
 if errorlevel 1 (
-    echo ERROR: Python is not installed or not in PATH
-    echo Please install Python 3.8+ from https://www.python.org/
+    echo.
+    echo [ERROR] Python is not installed or not in PATH
+    echo.
+    echo Please install Python 3.8 or higher from:
+    echo https://www.python.org/downloads/
+    echo.
+    echo Make sure to check "Add Python to PATH" during installation!
+    echo.
     pause
     exit /b 1
 )
 
-echo Python detected. Installing dependencies...
+for /f "tokens=2" %%a in ('python --version 2^>^&1') do set PYTHON_VERSION=%%a
+echo [OK] Python %PYTHON_VERSION% detected
+echo.
+
+REM Check if pip is available
+echo [2/4] Checking pip installation...
+python -m pip --version >nul 2>&1
+if errorlevel 1 (
+    echo [ERROR] pip is not installed
+    echo Please reinstall Python with pip included
+    pause
+    exit /b 1
+)
+echo [OK] pip is available
 echo.
 
 REM Upgrade pip
-echo Upgrading pip...
-python -m pip install --upgrade pip
+echo [3/4] Upgrading pip to latest version...
+python -m pip install --upgrade pip --quiet
+if errorlevel 1 (
+    echo [WARNING] Could not upgrade pip, continuing with current version...
+) else (
+    echo [OK] pip upgraded successfully
+)
+echo.
 
 REM Install required packages
+echo [4/4] Installing required packages...
 echo.
-echo Installing Pillow (PIL)...
-python -m pip install Pillow
+
+echo Installing Pillow (for image support)...
+python -m pip install Pillow>=10.0.0
+if errorlevel 1 (
+    echo [WARNING] Failed to install Pillow
+    echo Image support may not work
+) else (
+    echo [OK] Pillow installed
+)
 
 echo.
-echo Installing tkinter support (should be included with Python)...
-python -m pip install tk || echo tkinter is built-in, skipping...
+echo Verifying tkinter (should be included with Python)...
+python -c "import tkinter" >nul 2>&1
+if errorlevel 1 (
+    echo [WARNING] tkinter not found
+    echo You may need to install it separately:
+    echo   - Windows: pip install tk
+    echo   - Linux: sudo apt-get install python3-tk
+) else (
+    echo [OK] tkinter is available
+)
 
 echo.
 echo ========================================
-echo Installation complete!
+echo Installation Complete!
 echo ========================================
 echo.
-echo You can now run your interface with:
+echo You can now run your interface application:
+echo.
 echo   python generated_interface.py
+echo.
+echo If you see any errors, check the PYTHON_EXPORT_GUIDE.md
+echo for troubleshooting steps.
 echo.
 pause
 `
@@ -409,7 +514,84 @@ export function generateRequirementsTxt(): string {
   return `# Auto-generated requirements for Interface Studio project
 # Install with: pip install -r requirements.txt
 
+# PIL/Pillow - Required for image support
 Pillow>=10.0.0
+
+# tkinter is included with Python, no installation needed
+# If tkinter is missing, see PYTHON_EXPORT_GUIDE.md for installation instructions
+`
+}
+
+export function generatePythonReadme(projectName: string): string {
+  return `# ${projectName || 'Generated Interface'}
+
+This is a Python/tkinter application generated by Interface Studio.
+
+## Quick Start
+
+1. Install dependencies:
+   \`\`\`
+   Double-click install_dependencies.bat (Windows)
+   OR
+   pip install -r requirements.txt
+   \`\`\`
+
+2. Run the application:
+   \`\`\`
+   python generated_interface.py
+   \`\`\`
+
+## Files Included
+
+- **generated_interface.py** - Main application file
+- **install_dependencies.bat** - Automatic dependency installer (Windows)
+- **requirements.txt** - Python package requirements
+- **interface_manifest.json** - Project data (for re-importing to Interface Studio)
+- **README.md** - This file
+
+## Requirements
+
+- Python 3.8 or higher
+- tkinter (included with Python)
+- Pillow (for image support) - installed automatically
+
+## Compiling to EXE
+
+To create a standalone executable:
+
+\`\`\`bash
+pip install pyinstaller
+pyinstaller --noconsole --onefile generated_interface.py
+\`\`\`
+
+Your executable will be in the \`dist/\` folder.
+
+## Troubleshooting
+
+**"No module named 'tkinter'"**
+- Windows: \`pip install tk\`
+- Linux: \`sudo apt-get install python3-tk\`
+- macOS: tkinter is included with Python
+
+**Images don't load**
+- Create an \`assets/\` folder next to the .py file
+- Place your images there with the correct names (see code comments)
+
+**JavaScript errors when running**
+- Make sure you're running the .py file, not the .json or .bat file
+- Re-export from Interface Studio if the file looks corrupted
+
+For more help, see PYTHON_EXPORT_GUIDE.md in the Interface Studio project.
+
+## Editing the Code
+
+The generated code is fully editable Python. Key sections:
+
+- \`_create_objects()\` - Creates all UI elements
+- \`_bind_events()\` - Sets up event handlers
+- Event handler methods - Handle user interactions
+
+Feel free to modify the code to add custom functionality!
 `
 }
 

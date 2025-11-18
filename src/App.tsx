@@ -12,7 +12,7 @@ import EventsPanel from '@/components/EventsPanel'
 import LayersPanel from '@/components/LayersPanel'
 import ExportDialog from '@/components/ExportDialog'
 import type { Project, Slide, CanvasObject, EditorState, Asset, ToolType, ExportLanguage } from '@/lib/types'
-import { generateId, exportToJSON, generateInterfaceCode, generateBatchInstaller, generateRequirementsTxt, fileToDataUrl, applyAnimationToObject } from '@/lib/editor-utils'
+import { generateId, exportToJSON, generateInterfaceCode, generateBatchInstaller, generateRequirementsTxt, generatePythonReadme, fileToDataUrl, applyAnimationToObject } from '@/lib/editor-utils'
 
 const DEMO_PROJECT: Project = {
   id: generateId(),
@@ -320,6 +320,15 @@ function App() {
       reqLink.download = 'requirements.txt'
       reqLink.click()
       URL.revokeObjectURL(reqUrl)
+
+      const readme = generatePythonReadme(currentProject.name)
+      const readmeBlob = new Blob([readme], { type: 'text/plain' })
+      const readmeUrl = URL.createObjectURL(readmeBlob)
+      const readmeLink = document.createElement('a')
+      readmeLink.href = readmeUrl
+      readmeLink.download = 'README.md'
+      readmeLink.click()
+      URL.revokeObjectURL(readmeUrl)
     }
 
     toast.success(`Interface exported as ${language.toUpperCase()}`)
