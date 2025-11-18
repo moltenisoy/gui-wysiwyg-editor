@@ -216,9 +216,6 @@ class WYSIWYGEditorApp:
             relief='sunken',
             anchor='w',
             bg='#f3f4f6'
-        )
-        self.status_bar.pack(side='bottom', fill='x')
-    
     def _setup_menu(self):
         """Setup the menu bar"""
         menubar = Menu(self.root)
@@ -614,6 +611,9 @@ class WYSIWYGEditorApp:
                 tk.Label(
                     events_frame,
                     text=f"{evt.event} → {evt.action}",
+                    anchor='w'
+                ).pack(fill='x')
+    
                     anchor='w'
                 ).pack(fill='x')
     
