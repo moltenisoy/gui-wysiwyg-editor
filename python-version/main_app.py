@@ -617,9 +617,6 @@ class WYSIWYGEditorApp:
                     anchor='w'
                 ).pack(fill='x')
     
-                    anchor='w'
-                ).pack(fill='x')
-    
     def _get_current_slide(self) -> Slide:
         """Get the current slide"""
         return next(

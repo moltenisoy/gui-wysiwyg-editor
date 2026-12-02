@@ -1,101 +1,104 @@
 # 🎨 WYSIWYG Interface Editor
 
-A powerful, visual interface design tool built with React and TypeScript. Create, edit, and export interactive UI prototypes with drag-and-drop ease.
+A visual interface design tool built with React + TypeScript (web) and a native Python/tkinter desktop version. Create, edit, animate and export interactive UI prototypes with drag-and-drop ease.
 
 ## 🚀 Quick Start
 
-### Web Version (React/TypeScript)
+### Web version (React/TypeScript + Vite)
+
+Prerequisites: Node.js 18+ and npm.
+
 ```bash
 npm install
-npm run dev
+npm run dev          # start dev server
+npm run build        # type-check + production build
+npm run lint         # eslint
+npm run preview      # preview production build
 ```
 
-### Python Desktop Version
+### Python desktop version
+
+Prerequisites: Python 3.8+.
+
 ```bash
 cd python-version
-install_dependencies.bat
-run_app.bat
+pip install -r requirements.txt
+python main_app.py   # or run_app.bat on Windows
 ```
 
-### Compile to Windows EXE
-```bash
+### Compile to a Windows EXE
+
+See [COMPILATION_GUIDE.md](COMPILATION_GUIDE.md) for the Electron and NW.js methods plus NSIS installer generation.
+
+```bat
 compile_to_exe.bat
 ```
 
-## 📦 What's Included?
+## 📦 What's Included
 
-### 1. **Web Application** (Main Branch)
-- React + TypeScript + Vite
-- Full WYSIWYG editor with drag-and-drop
-- Multi-slide support
-- Export to multiple formats
-- Animation timeline
-- Event system
-
-### 2. **Python Desktop Version** (`python-version/`)
-- Native tkinter GUI application
-- Same core features as web version
-- No browser required
-- Lightweight and fast
-- See [Python Version README](python-version/README.md)
-
-### 3. **Windows EXE Compilation**
-- Two compilation methods (Electron & NW.js)
-- Automated build scripts
-- NSIS installer generation
-- See [COMPILATION_GUIDE.md](COMPILATION_GUIDE.md)
-
-## 📚 Documentation
-
-- **[COMPILATION_GUIDE.md](COMPILATION_GUIDE.md)** - Complete guide for Python version and EXE compilation
-- **[python-version/README.md](python-version/README.md)** - Python version user guide
-- **[python-version/IMPLEMENTATION_NOTES.md](python-version/IMPLEMENTATION_NOTES.md)** - Technical documentation
-- **[PRD.md](PRD.md)** - Product requirements and feature specifications
+1. **Web application** (`src/`) — React 19, TypeScript, Vite, Tailwind CSS, Radix UI. Full WYSIWYG editor: drag-and-drop canvas, multi-slide support, animation timeline, event system, JSON/code export.
+2. **Python desktop version** (`python-version/`) — tkinter GUI mirroring the web editor; runs without a browser. See [python-version/README.md](python-version/README.md).
+3. **Windows EXE compilation** — automated build scripts for Electron/NW.js. See [COMPILATION_GUIDE.md](COMPILATION_GUIDE.md).
 
 ## ✨ Features
 
-- 🎯 **Visual Canvas Editor** - Drag-and-drop interface design
-- 🎨 **Object Tools** - Rectangles, circles, text, images, and paths
-- 🔧 **Properties Panel** - Fine-tune every aspect of your objects
-- 📊 **Layers Management** - Professional z-index control
-- 🎬 **Animation Timeline** - Create smooth animations
-- ⚡ **Event System** - Add interactivity with mouse events
-- 💾 **Save/Export** - JSON projects and code generation
-- 🖥️ **Multi-Platform** - Web, Windows Desktop (Python), and Windows EXE
+- 🎯 **Visual canvas editor** — drag-and-drop interface design
+- 🎨 **Object tools** — rectangles, circles, text, images, paths, pencil
+- 🔧 **Properties panel** — fine-tune every aspect of an object
+- 📊 **Layers management** — professional z-index control
+- 🎬 **Animation timeline** — smooth animations and transitions
+- ⚡ **Event system** — add interactivity with mouse events
+- 💾 **Save/export** — JSON projects and generated code
+- 🖥️ **Multi-platform** — web, Windows desktop (Python), Windows EXE
 
 ## 🛠️ Tech Stack
 
-### Web Version
-- React 19
-- TypeScript
-- Vite
-- Tailwind CSS
-- Radix UI Components
+### Web
 
-### Python Version
-- Python 3.8+
-- tkinter
-- Pillow (PIL)
+- React 19, TypeScript ~5.7, Vite 6
+- Tailwind CSS 4, Radix UI, Framer Motion
+- Zod, React Hook Form, Recharts, Three.js
+
+### Python
+
+- Python 3.8+, tkinter, Pillow
 
 ## 🧹 Project Structure
 
 ```
 gui-wysiwyg-editor/
-├── src/                          # React/TypeScript source
-│   ├── components/               # UI components
-│   ├── lib/                      # Utilities and types
-│   └── App.tsx                   # Main application
-├── python-version/               # Python desktop version
-│   ├── main_app.py              # Main application
-│   ├── components/              # Python components
-│   ├── lib/                     # Python utilities
-│   └── README.md                # Python docs
-├── compile_to_exe.bat           # Electron compilation
-├── compile_to_exe_alternative.bat # NW.js compilation
-├── COMPILATION_GUIDE.md         # Complete guide
-└── README.md                    # This file
+├── src/                       # React/TypeScript source
+│   ├── components/            # UI components (canvas, panels, toolbar)
+│   ├── components/ui/         # Radix/shadcn-style UI primitives
+│   ├── hooks/                 # React hooks
+│   ├── lib/                   # Utilities and shared types
+│   └── styles/                # Global styles
+├── python-version/            # Python desktop version
+│   ├── main_app.py            # Application entry point
+│   ├── components/            # canvas, toolbar, properties panel
+│   └── lib/                   # types and editor utilities
+├── .github/                   # CI / dependabot config
+├── compile_to_exe.bat         # Electron compilation
+├── compile_to_exe_alternative.bat  # NW.js compilation
+├── COMPILATION_GUIDE.md
+├── PRD.md
+└── README.md
 ```
+
+## 📚 Documentation
+
+- [COMPILATION_GUIDE.md](COMPILATION_GUIDE.md) — Python version and EXE compilation
+- [python-version/README.md](python-version/README.md) — Python version user guide
+- [python-version/IMPLEMENTATION_NOTES.md](python-version/IMPLEMENTATION_NOTES.md) — technical notes
+- [PRD.md](PRD.md) — product requirements and feature specs
+- [PYTHON_EXPORT_GUIDE.md](PYTHON_EXPORT_GUIDE.md) — exporting Python apps
+
+## 🔧 Troubleshooting
+
+- **`Cannot find module '@github/spark/...'`** — these come from the GitHub Spark runtime; run inside the Spark environment or install the Spark SDK.
+- **Python `IndentationError`** — ensure `main_app.py` is unchanged; run `python -m py_compile python-version/main_app.py`.
+- **Missing Node deps** — run `npm install` (avoid on locked-down networks; use the provided `package-lock.json`).
 
 ## 📄 License
 
-The Spark Template files and resources from GitHub are licensed under the terms of the MIT license, Copyright GitHub, Inc.
+The Spark Template files and resources from GitHub are licensed under the MIT license, Copyright GitHub, Inc.
